@@ -71,7 +71,6 @@ final class Csp
         ]);
     }
 
-    /** @return list<string> */
     /** "https://kulmis.market" (scheme, host and port of APP_URL), or "" when not set. */
     private static function shopOrigin(): string
     {
@@ -83,6 +82,7 @@ final class Csp
         return $u['scheme'].'://'.$u['host'].(isset($u['port']) ? ':'.$u['port'] : '');
     }
 
+    /** @return list<string> */
     private static function upgrade(): array
     {
         return str_starts_with((string) config('app.url'), 'https://') ? ['upgrade-insecure-requests'] : [];

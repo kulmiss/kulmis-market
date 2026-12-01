@@ -29,7 +29,7 @@ final class Input
     {
         $v = $request->input($key);
         if (! is_string($v)) {
-            return $v === '' ? null : $v;
+            return $v; // null stays null; a list stays a list (validation says no)
         }
 
         return trim($v) === '' ? null : mb_strtolower(trim($v));
