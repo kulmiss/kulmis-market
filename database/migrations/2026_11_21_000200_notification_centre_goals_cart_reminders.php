@@ -26,6 +26,9 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('carts', function (Blueprint $t) {
+            // MySQL used this index for the user_id foreign key (it dropped its own one when
+            // this was added): give the key a plain index again before dropping this one.
+            $t->index('user_id');
             $t->dropIndex(['user_id', 'updated_at']);
             $t->dropColumn('reminded_at');
         });

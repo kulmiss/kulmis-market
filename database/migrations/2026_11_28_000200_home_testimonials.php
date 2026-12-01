@@ -34,7 +34,10 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::table('home_media', fn (Blueprint $t) => $t->dropColumn('is_demo'));
+        Schema::table('home_media', function (Blueprint $t) {
+            $t->dropIndex(['is_demo']); // SQLite cannot drop a column that still has an index
+            $t->dropColumn('is_demo');
+        });
         Schema::dropIfExists('testimonials');
     }
 };
