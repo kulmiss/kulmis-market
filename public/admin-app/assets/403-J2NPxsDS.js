@@ -1,0 +1,1 @@
+import{t as e}from"./forbidden-ClynLBm9.js";var t=e;export{t as component};

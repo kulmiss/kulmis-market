@@ -1,0 +1,1 @@
+import{r as e}from"./money-pages-D3FdqOve.js";var t=e;export{t as component};

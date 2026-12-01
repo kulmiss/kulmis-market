@@ -1,0 +1,1 @@
+import{M as e}from"./index-at4818x9.js";import{t}from"./page-B-Ed47o-.js";import{c as n}from"./dist-BXPugWsx.js";var r=n();function i(){return(0,r.jsx)(t,{title:`My account`,description:`How the admin looks for you. Saved on this device.`,children:(0,r.jsx)(e,{})})}var a=i;export{a as component};

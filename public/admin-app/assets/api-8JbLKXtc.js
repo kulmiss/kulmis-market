@@ -1,0 +1,1 @@
+import{E as e}from"./index-at4818x9.js";var t={queryKey:[`setup`],queryFn:async()=>(await e.get(`/setup`)).data.data};export{t};
