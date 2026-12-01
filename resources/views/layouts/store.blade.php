@@ -9,8 +9,11 @@
 <html lang="en" class="h-full{{ ! empty($homePreview['dark']) ? ' dark' : '' }}" @isset($homePreview) data-home-preview @endisset @if ($brandStyle = \App\Support\Branding::shopColorStyle()) style="{{ $brandStyle }}" @endif @if (\App\Support\Features::disabled('site.instant_loading')) data-instant="off"@endif @if (\App\Support\Features::disabled('site.offline_page')) data-offline="off"@endif>
 <head>
     <meta charset="utf-8">
-    {{-- Also in a meta tag so static cached pages keep the policy (headers come from PHP for live pages). --}}
+    {{-- Also in a meta tag so static cached pages keep the policy (headers come from PHP for live pages).
+         Not in the admin's Home page preview: that frame keeps the admin's policy and runs no scripts. --}}
+    @empty($homePreview)
     <meta http-equiv="Content-Security-Policy" content="{{ str_replace("; frame-ancestors 'none'", '', \App\Support\Csp::storefront()) }}">
+    @endempty
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $title }}</title>
     <meta name="description" content="{{ $description }}">

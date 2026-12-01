@@ -1,0 +1,1 @@
+import{n as e}from"./guide-DC05Vvdb.js";import{i as t}from"./index-D9cjA6fM.js";import{c as n}from"./dist-BXPugWsx.js";var r=n();function i(){let{slug:n}=t.useParams();return(0,r.jsx)(e,{slug:n},n)}export{i as component};

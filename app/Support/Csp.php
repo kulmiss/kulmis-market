@@ -52,11 +52,16 @@ final class Csp
 
     public static function admin(): string
     {
+        // The Home page builder preview is a srcdoc frame: Firefox does not count the shop as
+        // 'self' inside it, so the shop's own CSS, pictures and fonts are named by address too.
+        $shop = self::shopOrigin();
+
         return implode('; ', [
             "default-src 'self'",
             "script-src 'self'",
-            "style-src 'self' 'unsafe-inline'",
-            "img-src 'self' data: blob:",
+            trim("style-src 'self' $shop 'unsafe-inline'"),
+            trim("img-src 'self' $shop data: blob:"),
+            trim("font-src 'self' $shop"),
             "connect-src 'self'",
             "frame-ancestors 'none'",
             "base-uri 'self'",
@@ -67,6 +72,17 @@ final class Csp
     }
 
     /** @return list<string> */
+    /** "https://kulmis.market" (scheme, host and port of APP_URL), or "" when not set. */
+    private static function shopOrigin(): string
+    {
+        $u = parse_url((string) config('app.url'));
+        if (! isset($u['scheme'], $u['host']) || ! in_array($u['scheme'], ['http', 'https'], true)) {
+            return '';
+        }
+
+        return $u['scheme'].'://'.$u['host'].(isset($u['port']) ? ':'.$u['port'] : '');
+    }
+
     private static function upgrade(): array
     {
         return str_starts_with((string) config('app.url'), 'https://') ? ['upgrade-insecure-requests'] : [];

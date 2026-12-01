@@ -329,6 +329,10 @@ class HomeBuilderTest extends TestCase
         $this->assertNull(HomePageVersion::draft(), 'a preview saves nothing');
         $this->assertStringNotContainsString('Zewditu', $html, 'shown as a visitor, not as the signed-in admin');
         $this->assertStringNotContainsString('<script', $html, 'no scripts in the preview');
+        // The preview frame keeps the admin's policy: the shop page's own policy tag would block the
+        // shop's CSS and pictures in Firefox (srcdoc frames do not count as 'self' there).
+        $this->assertStringNotContainsString('http-equiv="Content-Security-Policy"', $html);
+        $this->assertStringContainsString('http-equiv="Content-Security-Policy"', $this->get('/')->getContent(), 'live pages keep it');
         $this->getJson('/api/v1/admin/home-page')->assertOk(); // still signed in afterwards
         $this->assertStringNotContainsString('data-home-section', $this->get('/')->getContent());
     }
