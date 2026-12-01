@@ -1,6 +1,19 @@
 # Kulmis Market — security and quality review
 
-_Newest review first: Round 11, Round 7, Round 5, Round 3, then round 1 (before the first merge)._
+_Newest review first: Round 12, Round 11, Round 7, Round 5, Round 3, then round 1 (before the first merge)._
+
+## Round 12 — bug hunt + speed (2 Dec 2026)
+
+Branch `pr/99-bug-hunt`, stacked on #106. Full report: [docs/bug-hunt-performance-2026-12-02.md](docs/bug-hunt-performance-2026-12-02.md).
+
+**Security findings**
+| Area | Found | Fixed? |
+|---|---|---|
+| Dependencies | 5 Symfony advisories (25 Nov: http-kernel, routing ×2, mailer ×2) and a critical cross-spawn advisory (admin build tools) — CI's audit step would have turned red | ✅ Symfony 7.4.24/25, cross-spawn 7.1.2; `composer audit` and `npm audit` clean |
+| Secrets | gitleaks over the whole history (140 commits, every branch) | ✅ nothing found; nothing to rotate |
+| Broken input | ~2,000 broken requests to every API write route: 35 server errors on 15 routes (lists or huge numbers where text or a date belongs). No data leak, but noisy logs and 500 pages | ✅ 0; 192 broken posts to every web form: 0 |
+| Admin CSP | Firefox blocked the shop's own CSS in the Home page preview, and printed a blocked eval on every admin page (zod's speed test) | ✅ shop address named for styles/pictures/fonts only; scripts stay `'self'`; zod in no-eval mode |
+| Access control, XSS, CSRF, uploads, rate limits | Covered by the existing tests (Rounds 3–11), all still pass on SQLite and MySQL | — |
 
 ## Round 11 — full site test, every scenario (18 Nov 2026)
 

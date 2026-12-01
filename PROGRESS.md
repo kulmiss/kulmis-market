@@ -3,12 +3,21 @@
 Updated after every step. Newest round first.
 
 ## Now
-📍 **Now:** Step 9 of 9 — waiting for your one merge
-📊 **Progress:** ▓▓▓▓▓▓▓▓▓▓ 100% done / 0% left
-✅ **Just finished:** every open PR now points at `main`; #106 contains all of them (#99–#105)
-⏭️ **Next:** your next request
-⚠️ **Waiting for you:** merge only #106 with **Create a merge commit** (not Squash, not Rebase); GitHub then marks #99–#105 as merged by itself
-⏱️ **Time left (estimate):** none for Round 11
+📍 **Now:** Step 7 of 7 — report + the one top PR
+📊 **Progress:** ▓▓▓▓▓▓▓▓▓░ 90% done / 10% left
+✅ **Just finished:** fuzz (35 server errors → 0), Firefox/WebKit (0 problems), axe (0), all tests on 7 dates
+⏭️ **Next:** push, open the top PR, CI green, report
+⚠️ **Waiting for you:** stack on #106? (I did: recommended) · alert on failed background jobs? (QUESTIONS F)
+⏱️ **Time left (estimate):** about 1 hour
+
+## Round 12 — bug hunt + speed (one PR on top of #106)
+- [x] 1. Know the project + baseline (625 tests, 2 failing on 1 Dec; speed on a big copy)
+- [x] 2. Bug hunt: dates and months on 7 dates, migrations rollback, jobs, broken input (fuzz)
+- [x] 3. Security + privacy: history secret scan clean, Symfony + cross-spawn advisories fixed
+- [x] 4. Speed: Money health, Badge bonus, accounts, member pages (measured before/after)
+- [x] 5. Accessibility (axe 0), Chrome + Firefox + WebKit (0 problems)
+- [x] 6. Release readiness: deploy steps, rollback, phone checklist (in the report)
+- [ ] 7. Report + top PR with CI green
 
 ## Round 11 — guides + full site test (PRs #104 → #105 → #106)
 - [x] 1. Check Job 1 (guides, Help, wizard, tour) against the new list

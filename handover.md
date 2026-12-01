@@ -1,6 +1,6 @@
 # Handover — Kulmis Market
 
-_Last updated: Round 6 (switched off = never existed; top branch `pr/74-admin-off`)._
+_Last updated: Round 12 (bug hunt + speed; top branch `pr/99-bug-hunt`, stacked on #106)._
 
 Kulmis Market is an online shop for handcrafted Ethiopian products, plus a
 trading-signals service (private Telegram channel) and a paid monthly
@@ -187,6 +187,16 @@ Home page speed (Lighthouse, 3 runs each, local server, page cache on):
 | `pr/97-site-test-fixes` | Bugs from the full site test: readable colours (axe 0 problems, light and dark), member home no longer jumps (welcome tour), cut-off hints, wallet says when there is not enough to cash out, share-kit thumbnails, demo Content editor, cash-out help text, CI audit split (shipped code vs build tools) |
 | `pr/98-site-test-report` | SECURITY_REPORT Round 11, QUESTIONS #181–#182, this file |
 
+## Round 12 (bug hunt + speed)
+| Branch | What |
+|--------|------|
+| `pr/99-bug-hunt` | One PR on top of #106. Dates and months (31st renewals, admin times saved 3 h early, "Ends on" dates, shop days), every migration can be rolled back, monthly money jobs retry in the first week, broken input never crashes (fuzz 35 → 0), Firefox preview and console, accessibility (axe 0), security updates (Symfony, cross-spawn), speed on a big shop (Money health 7.0 s → 0.27 s, member pages under ~0.3 s). Full report: `docs/bug-hunt-performance-2026-12-02.md` |
+
+New tools for later rounds:
+- `TEST_NOW=2028-02-29T23:30:00 php artisan test` runs every test as if it were that moment (shop time). Run month ends, leap days and midnight before a release.
+- `tests/Feature/Platform/MigrationsTest.php` rolls back every migration and runs them again (SQLite here, MySQL in CI).
+- `App\Support\Input` (read text before validation), `App\Support\Period` (paid months and month counting), `admin/src/lib/shop-time.ts` (Addis Ababa dates in the admin, whatever the computer's time zone).
+
 ## Key decisions
 All decisions are in [QUESTIONS.md](QUESTIONS.md). The important ones:
 - Money is integer santim and double-entry. Balances are never stored.
@@ -206,6 +216,7 @@ All decisions are in [QUESTIONS.md](QUESTIONS.md). The important ones:
 See [docs/local-setup.md](docs/local-setup.md).
 
 ## Test status
+- Round 12: the whole suite on 7 dates (31 Jan, 28 Feb 23:30, 29 Feb 2028, 31 Mar, 30 Jun 00:05, 31 Dec 23:50, today) in separate copies; MySQL + SQLite; ~2,000 broken API requests and 192 broken form posts with 0 server errors; Chrome, Firefox and WebKit on phone and desktop (192 page visits, 0 problems); axe 64 checks 0 problems; Lighthouse phone 99–100 on 6 pages; speed measured on a copy with 13,000 orders and 174,000 ledger lines.
 - Round 11: the money story in a browser again (55/55, 60,050 / 5,780 / 54,270 = 90.4%); a crawler visited every page 5,986 times (13 kinds of people and staff, 360–1366 px, light/dark, 125% text): no errors left; axe-core 0 problems on 34 pages; Lighthouse home default and Investor demo 100 on phone and desktop.
 - Round 10: home page builder tests (HomeBuilderTest, HomeBuilderMediaTest) plus the whole suite on SQLite and MariaDB. The builder checked in a browser on a desktop, a tablet (820 px) and a phone (390 px); the shop home page on a phone and a desktop with the default and the Investor demo templates.
 - Round 9: 601 backend tests pass on SQLite and MariaDB. Setup wizard, welcome tour, Help and Guide checked in a browser on a phone and a desktop (light and dark).

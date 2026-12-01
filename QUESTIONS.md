@@ -189,6 +189,13 @@ change any of them.
 | 180 | Deleting a picture that is in use | Refused while the draft, a planned publish or the live page uses it. Old versions in the history may then show without that picture. | Decided (recommended) |
 | 181 | New npm advisory in the build tools (picomatch, Nov 2026, no fixed version yet) | It is only in vite and tailwind, which run on our computers when we build, never in the shop. CI now checks shipped code at "moderate" (as before) and the build tools at "critical"; the build packages were moved to "devDependencies" where they belong. When a fixed version comes out, `npm update` clears it. | Decided (recommended) |
 | 182 | "Failed to load resource" lines in the browser console | When a coupon or gift-card code is wrong the shop answers "422" and the page shows the message; when staff are signed out the admin asks "/me" and gets "401" before showing the sign-in page. Browsers always print these answers in the console. They are not program errors, so they stay. | Decided (recommended) |
+| 183 | Where this round starts | #106 (Round 11) was not merged yet, so this round is stacked on it (asked you; recommended): merging the new top PR brings in #106 and everything before it. | Decided (recommended) — waiting for your answer |
+| 184 | "Ends on 13 March" for coupons and banners | Means until the end of 13 March (23:59:59 shop time). Before, the code stopped at 00:00 on the 13th. A time you type stays exact ("13 March 18:00" ends at 18:00). Coupons saved before keep their stored time. | Decided (recommended) |
+| 185 | Times typed in the admin | Always shop time (Addis Ababa), whatever time zone the computer is in. Times that arrive with a zone (browsers send UTC) are turned into shop time before saving. | Decided (recommended) |
+| 186 | Paying on the 29th–31st | The paid month ends on the same day again after a short month (31 Jan → 28 Feb → 31 Mar), so members no longer lose 1–3 days. "3 months in a row" (loyalty reward, streak badges) counts the same way. | Decided (recommended) |
+| 187 | Monthly money jobs (badge bonus, top referrers) | Still on the 1st; if that run is missed (server down or being updated), they try again each day until the 7th. A month is never paid twice. | Decided (recommended) |
+| 188 | The guide's story late in the month | `km:story` warns from about the 21st (Abdi would get the 300 ETB loyalty reward before day 35); the guide says to start on the 1st–20th or switch off Loyalty reward. The story itself is unchanged. | Decided (recommended) |
+| 189 | Firefox and the admin's security policy | The admin's policy also names the shop's own address for styles, pictures and fonts (needed by Firefox for the Home page preview). Scripts stay "own site only". zod (form checks) runs in its no-eval mode. | Decided (recommended) |
 
 ## Still open: needs you
 | # | What | Why |
@@ -197,3 +204,4 @@ change any of them.
 | B | **Domain + hosting** | Set `APP_URL`, `MAIL_FROM_ADDRESS`. Note: Proclamation 1321/2024 has rules on keeping personal data on servers in Ethiopia, so this may matter when you choose hosting. |
 | D | **Telegram bot + private channel** | Signals access. |
 | E | **Look & feel** | Logo A (smiling mesob) is in, in the member-area green. The shop is white and green; tell me what to change. |
+| F | **Alert when a background job fails?** | Today a failed job only shows on Admin → Status. I can add a message to the Super Admin (in the app and by email, at most once an hour) when a job fails. It is a new feature, so it waits for your yes. |
