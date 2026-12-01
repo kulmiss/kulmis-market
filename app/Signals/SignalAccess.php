@@ -9,9 +9,11 @@ use App\Models\User;
 use App\Notify\Message;
 use App\Support\Activity;
 use App\Support\Features;
+use App\Support\Period;
 use App\Support\Phone;
 use App\Support\Settings;
 use App\Telegram\TelegramClient;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -58,7 +60,8 @@ class SignalAccess
             }
             $continuing = $sub->isEntitled() && $sub->current_period_end?->isFuture();
             $start = $continuing ? $sub->current_period_end->copy() : now();
-            $end = $start->copy()->addMonthNoOverflow();
+            $previous = $continuing ? $sub->purchases()->where('status', 'paid')->where('period_end', $start)->latest('id')->value('period_start') : null;
+            $end = Period::oneMonthFrom($start, $previous ? Carbon::parse($previous) : null);
             $sub->update(['status' => 'active', 'current_period_end' => $end,
                 'grace_ends_at' => $end->copy()->addDays(Settings::int('signals.grace_days')), 'removed_at' => null]);
             $p->update(['status' => 'paid', 'paid_at' => now(), 'period_start' => $start, 'period_end' => $end]);

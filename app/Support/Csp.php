@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Home\VideoLink;
+
 /**
  * Content-Security-Policy. The storefront's only inline script (theme
  * before paint) is allowed by hash, so cached static pages keep working.
@@ -38,6 +40,8 @@ final class Csp
             "img-src 'self' data: blob:",
             "font-src 'self'",
             "connect-src 'self'",
+            // Home page videos: only the YouTube (no-cookie) and Vimeo players, after a tap.
+            'frame-src '.implode(' ', VideoLink::HOSTS),
             "form-action 'self'",
             "frame-ancestors 'none'",
             "base-uri 'self'",
@@ -48,11 +52,16 @@ final class Csp
 
     public static function admin(): string
     {
+        // The Home page builder preview is a srcdoc frame: Firefox does not count the shop as
+        // 'self' inside it, so the shop's own CSS, pictures and fonts are named by address too.
+        $shop = self::shopOrigin();
+
         return implode('; ', [
             "default-src 'self'",
             "script-src 'self'",
-            "style-src 'self' 'unsafe-inline'",
-            "img-src 'self' data: blob:",
+            trim("style-src 'self' $shop 'unsafe-inline'"),
+            trim("img-src 'self' $shop data: blob:"),
+            trim("font-src 'self' $shop"),
             "connect-src 'self'",
             "frame-ancestors 'none'",
             "base-uri 'self'",
@@ -60,6 +69,17 @@ final class Csp
             "object-src 'none'",
             ...self::upgrade(),
         ]);
+    }
+
+    /** "https://kulmis.market" (scheme, host and port of APP_URL), or "" when not set. */
+    private static function shopOrigin(): string
+    {
+        $u = parse_url((string) config('app.url'));
+        if (! isset($u['scheme'], $u['host']) || ! in_array($u['scheme'], ['http', 'https'], true)) {
+            return '';
+        }
+
+        return $u['scheme'].'://'.$u['host'].(isset($u['port']) ? ':'.$u['port'] : '');
     }
 
     /** @return list<string> */

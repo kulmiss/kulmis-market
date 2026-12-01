@@ -83,8 +83,9 @@ class FlashSaleController extends Controller
             'product_id' => ['required', 'integer', 'exists:products,id'],
             'product_variant_id' => ['nullable', 'integer'],
             'price' => ['required', 'integer', 'min:1'],
-            'starts_at' => ['required', 'date'],
-            'ends_at' => ['required', 'date', 'after:starts_at'],
+            // Text only, and stop at the first problem: the framework's "after" check crashes on a huge number.
+            'starts_at' => ['bail', 'required', 'string', 'date'],
+            'ends_at' => ['bail', 'required', 'string', 'date', 'after:starts_at'],
             'stock_limit' => ['nullable', 'integer', 'min:1', 'max:100000'],
             'is_active' => ['boolean'],
             'accept_loss' => ['boolean'],

@@ -4,6 +4,7 @@ import { Pencil, Plus } from 'lucide-react'
 import { useMutate } from '@/hooks/use-mutate'
 import { api } from '@/lib/api'
 import { formatBps, formatDate, formatMoney, toBirr, toSantim } from '@/lib/money'
+import { shopDate } from '@/lib/shop-time'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -41,7 +42,7 @@ function CategoryDialog({ category }: { category?: Category }) {
   const save = useMutate(category ? 'put' : 'post', ['categories'], 'Category saved')
   return (
     <FormDialog title={category ? 'Edit category' : 'New category'}
-      trigger={category ? <Button size='icon' variant='ghost'><Pencil /></Button> : <Button><Plus /> New category</Button>}
+      trigger={category ? <Button aria-label='Edit' size='icon' variant='ghost'><Pencil /></Button> : <Button><Plus /> New category</Button>}
       onSave={() => save.mutateAsync({ path: category ? `/categories/${category.id}` : '/categories', body: { ...d, slug: d.slug || undefined } })}>
       <L label='Name'><Input value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} /></L>
       <L label='Slug (optional)'><Input value={d.slug} onChange={(e) => setD({ ...d, slug: e.target.value })} /></L>
@@ -81,13 +82,13 @@ export function CouponsPage() {
 function CouponDialog({ coupon }: { coupon?: Coupon }) {
   const [d, setD] = useState({
     code: coupon?.code ?? '', type: coupon?.type ?? 'percent', value: coupon?.value ?? 1000, min_subtotal: coupon?.min_subtotal ?? 0,
-    max_discount: coupon?.max_discount ?? null, ends_at: coupon?.ends_at?.slice(0, 10) ?? '', max_uses: coupon?.max_uses ?? null,
+    max_discount: coupon?.max_discount ?? null, ends_at: shopDate(coupon?.ends_at), max_uses: coupon?.max_uses ?? null,
     max_uses_per_customer: (coupon ? coupon.max_uses_per_customer : 1) as number | null, members_only: coupon?.members_only ?? false, is_active: coupon?.is_active ?? true,
   })
   const save = useMutate(coupon ? 'put' : 'post', ['coupons'], 'Coupon saved')
   return (
     <FormDialog title={coupon ? `Edit ${coupon.code}` : 'New coupon'}
-      trigger={coupon ? <Button size='icon' variant='ghost'><Pencil /></Button> : <Button><Plus /> New coupon</Button>}
+      trigger={coupon ? <Button aria-label='Edit' size='icon' variant='ghost'><Pencil /></Button> : <Button><Plus /> New coupon</Button>}
       onSave={() => save.mutateAsync({ path: coupon ? `/coupons/${coupon.id}` : '/coupons', body: { ...d, ends_at: d.ends_at || null } })}>
       <L label='Code'><Input value={d.code} onChange={(e) => setD({ ...d, code: e.target.value.toUpperCase() })} /></L>
       <div className='grid grid-cols-1 gap-3 sm:grid-cols-2'>
@@ -161,7 +162,7 @@ function ZoneDialog({ zone }: { zone?: Zone }) {
   const save = useMutate(zone ? 'put' : 'post', ['zones'], 'Zone saved')
   return (
     <FormDialog title={zone ? `Edit ${zone.name}` : 'New zone'}
-      trigger={zone ? <Button size='icon' variant='ghost'><Pencil /></Button> : <Button size='sm'><Plus /> New zone</Button>}
+      trigger={zone ? <Button aria-label='Edit' size='icon' variant='ghost'><Pencil /></Button> : <Button size='sm'><Plus /> New zone</Button>}
       onSave={() => save.mutateAsync({ path: zone ? `/shipping-zones/${zone.id}` : '/shipping-zones', body: { ...d, cities: d.cities.split(',').map((c) => c.trim()).filter(Boolean) } })}>
       <L label='Name'><Input value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} /></L>
       <L label='Cities (comma separated)'><Input value={d.cities} placeholder='Addis Ababa, Adama' onChange={(e) => setD({ ...d, cities: e.target.value })} /></L>
@@ -186,7 +187,7 @@ function CourierDialog({ courier }: { courier?: Courier }) {
   const save = useMutate(courier ? 'put' : 'post', ['couriers'], 'Courier saved')
   return (
     <FormDialog title={courier ? `Edit ${courier.name}` : 'New courier'}
-      trigger={courier ? <Button size='icon' variant='ghost'><Pencil /></Button> : <Button size='sm'><Plus /> New courier</Button>}
+      trigger={courier ? <Button aria-label='Edit' size='icon' variant='ghost'><Pencil /></Button> : <Button size='sm'><Plus /> New courier</Button>}
       onSave={() => save.mutateAsync({ path: courier ? `/couriers/${courier.id}` : '/couriers', body: { ...d, tracking_url: d.tracking_url || null } })}>
       <L label='Name'><Input value={d.name} placeholder='EMS, HudHud…' onChange={(e) => setD({ ...d, name: e.target.value })} /></L>
       <L label='Phone'><Input value={d.phone} onChange={(e) => setD({ ...d, phone: e.target.value })} /></L>

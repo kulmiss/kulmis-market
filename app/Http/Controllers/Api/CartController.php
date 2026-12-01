@@ -18,6 +18,7 @@ use App\Shop\FlashSales;
 use App\Shop\GiftCards;
 use App\Shop\Recommendations;
 use App\Support\Features;
+use App\Support\Input;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -131,7 +132,7 @@ class CartController extends Controller
         $error = null;
         if ($cart && $items->isNotEmpty()) {
             try {
-                $quote = $this->checkout->preview($cart, $user, $request->integer('shipping_zone_id') ?: null, $request->input('city'))->toArray();
+                $quote = $this->checkout->preview($cart, $user, $request->integer('shipping_zone_id') ?: null, Input::text($request, 'city'))->toArray();
             } catch (PricingException $e) {
                 $error = $e->getMessage();
             }

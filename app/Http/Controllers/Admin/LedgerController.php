@@ -38,11 +38,16 @@ class LedgerController extends Controller
     public function accounts(): JsonResponse
     {
         // Real money only; demo postings are shown apart (never mixed into real totals).
-        $sum = fn (Account $a, bool $demo) => (int) DB::table('ledger_postings')->where('ledger_account_id', $a->id)->where('is_demo', $demo)->sum('amount');
+        // One grouped query for every shop account (was two queries per account).
+        $accounts = Account::query()->whereNull('user_id')->orderBy('code')->get();
+        $sums = [];
+        foreach (DB::table('ledger_postings')->whereIn('ledger_account_id', $accounts->modelKeys())
+            ->groupBy('ledger_account_id', 'is_demo')->selectRaw('ledger_account_id, is_demo, SUM(amount) AS total')->get() as $r) {
+            $sums[(int) $r->ledger_account_id][(int) (bool) $r->is_demo] = (int) $r->total;
+        }
         $showDemo = Demo::visible();
-        $rows = Account::query()->whereNull('user_id')->orderBy('code')->get()
-            ->map(fn (Account $a) => ['code' => $a->code, 'type' => $a->type, 'name' => $a->name, 'balance' => $sum($a, false)]
-                + ($showDemo ? ['demo_balance' => $sum($a, true)] : []));
+        $rows = $accounts->map(fn (Account $a) => ['code' => $a->code, 'type' => $a->type, 'name' => $a->name, 'balance' => $sums[$a->id][0] ?? 0]
+            + ($showDemo ? ['demo_balance' => $sums[$a->id][1] ?? 0] : []));
 
         return response()->json(['data' => $rows]);
     }

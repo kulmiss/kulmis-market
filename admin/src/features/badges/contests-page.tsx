@@ -4,6 +4,7 @@ import { Pencil, Plus, ShieldCheck, Trophy, X } from 'lucide-react'
 import { useMutate } from '@/hooks/use-mutate'
 import { api } from '@/lib/api'
 import { formatBps, formatDate, formatMoney } from '@/lib/money'
+import { shopDateTime } from '@/lib/shop-time'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -27,7 +28,7 @@ type Data = { contests: Contest[]; challenges: Challenge[]; rules: Record<string
   guard: { total: number; max: number; keep_line: string; contests: number; challenges: number } }
 
 const PHASE: Record<string, string> = { scheduled: 'scheduled', running: 'live', checking: 'pending', paid: 'paid', cancelled: 'cancelled' }
-const toLocal = (iso?: string) => { if (!iso) return ''; const d = new Date(iso); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16) }
+const toLocal = shopDateTime // shop time, whatever the computer's own time zone is
 
 export function ContestsPage() {
   const q = useQuery({ queryKey: ['contests'], queryFn: async () => (await api.get<{ data: Data }>('/contests')).data.data })
@@ -91,12 +92,12 @@ function ContestDialog({ c, rules }: { c?: Contest; rules: Record<string, string
   const started = !!c && new Date(c.starts_at) <= new Date()
   const now = new Date()
   const [d, setD] = useState({ name: c?.name ?? '', description: c?.description ?? '', rule: c?.rule ?? 'new_paying_members', min_score: c?.min_score ?? 1,
-    starts_at: toLocal(c?.starts_at ?? now.toISOString()), ends_at: toLocal(c?.ends_at ?? new Date(now.getTime() + 30 * 86400000).toISOString()),
+    starts_at: toLocal(c?.starts_at ?? now), ends_at: toLocal(c?.ends_at ?? new Date(now.getTime() + 30 * 86400000)),
     prizes: c?.prizes ?? [300000, 200000, 100000] })
   const save = useMutate(c ? 'put' : 'post', ['contests'], 'Contest saved')
   return (
     <FormDialog title={c ? 'Edit contest' : 'New contest'} trigger={c ? <Button size='icon' variant='ghost' aria-label='Edit'><Pencil /></Button> : <Button><Plus /> New contest</Button>}
-      onSave={() => save.mutateAsync({ path: c ? `/contests/${c.id}` : '/contests', body: { ...d, starts_at: new Date(d.starts_at).toISOString(), ends_at: new Date(d.ends_at).toISOString() } })}>
+      onSave={() => save.mutateAsync({ path: c ? `/contests/${c.id}` : '/contests', body: { ...d } })}>
       <L label='Name'><Input value={d.name} placeholder='Timket contest' onChange={(e) => setD({ ...d, name: e.target.value })} /></L>
       <L label='Short text (optional)'><Textarea rows={2} value={d.description} onChange={(e) => setD({ ...d, description: e.target.value })} /></L>
       {started ? <p className='text-sm text-muted-foreground'>It has started: only the name and text can change now (fair for everyone).</p> : (
@@ -143,5 +144,6 @@ function ChallengeDialog({ c }: { c?: Challenge }) {
 }
 
 function L({ label, children }: { label: string; children: React.ReactNode }) {
-  return <div className='grid gap-1.5 text-sm leading-none font-medium'><span>{label}</span>{children}</div>
+  // A real <label>: screen readers read it for the box inside (it was a plain <div>).
+  return <label className='grid gap-1.5 text-sm leading-none font-medium'><span>{label}</span>{children}</label>
 }

@@ -4,6 +4,7 @@ namespace App\Member;
 
 use App\Support\Money;
 use Closure;
+use Illuminate\Contracts\Database\Query\Expression;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -111,7 +112,7 @@ final class MemberTable
      * @template TModel of \Illuminate\Database\Eloquent\Model
      *
      * @param  Builder<TModel>  $query
-     * @param  array<string, string>  $sortMap  column key => database column
+     * @param  array<string, string|Expression>  $sortMap  column key => database column (or an expression)
      * @param  Closure(Builder<TModel>, string): mixed  $search
      * @param  Closure(TModel): array<string, mixed>  $map
      * @param  array<string, string|Closure(Builder<TModel>, string): mixed>  $filterColumns  filter key => database column (or a closure)

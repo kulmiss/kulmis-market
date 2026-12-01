@@ -123,3 +123,7 @@
   .km-prose blockquote { @apply rounded-md border-s-4 bg-muted/50 p-3; }
   .km-prose img { @apply my-2 max-h-[480px] rounded-md border; }
 }
+
+/* A badge name in its own colour, a shade that stays readable (WCAG 4.5:1), like the shop. */
+[data-badge-text] { color: color-mix(in oklab, var(--badge) 55%, #000); }
+.dark [data-badge-text] { color: color-mix(in oklab, var(--badge) 45%, #fff); }

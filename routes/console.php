@@ -1,5 +1,6 @@
 <?php
 
+use App\Home\HomePublisher;
 use App\Notify\Inbox;
 use App\Notify\WebPush;
 use App\Rewards\Challenges;
@@ -36,8 +37,11 @@ Schedule::command('signals:sweep')->hourly()->withoutOverlapping();
 Schedule::command('referrals:release')->hourly()->withoutOverlapping();
 Schedule::command('payouts:remind')->dailyAt('08:41');
 Schedule::command('badges:check')->dailyAt('04:17')->withoutOverlapping();
-Schedule::command('badges:check --top-referrer')->monthlyOn(1, '05:13')->withoutOverlapping();
-Schedule::command('badges:bonus')->monthlyOn(1, '06:23')->withoutOverlapping();
+// Monthly money jobs: on the 1st, and again each day of the first week in case the server
+// was down or being updated at that minute. A second run sees "already done" and does nothing.
+$firstWeek = fn () => now()->timezone((string) config('app.timezone'))->day <= 7;
+Schedule::command('badges:check --top-referrer')->dailyAt('05:13')->when($firstWeek)->withoutOverlapping();
+Schedule::command('badges:bonus')->dailyAt('06:23')->when($firstWeek)->withoutOverlapping();
 Schedule::command('km:prune-logs')->weeklyOn(1, '03:23');
 Schedule::command('sanctum:prune-expired --hours=24')->dailyAt('03:41');
 
@@ -56,6 +60,7 @@ Artisan::command('km:clear-page-cache', function () {
 if (config('shop.backup_key')) {
     Schedule::command('km:backup')->dailyAt('02:17')->withoutOverlapping();
 }
+Schedule::call(fn () => app(HomePublisher::class)->publishDue())->everyMinute()->name('home:publish-due')->withoutOverlapping();
 Schedule::call(fn () => app(FlashSales::class)->tick())->everyMinute()->name('flash-sales:tick')->withoutOverlapping();
 Schedule::call(fn () => app(CartReminders::class)->run())->hourly()->name('carts:remind')->withoutOverlapping();
 Schedule::call(fn () => Inbox::prune())->dailyAt('03:37')->name('notifications:prune');

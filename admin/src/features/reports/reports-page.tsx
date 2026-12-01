@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { FileDown, FileText } from 'lucide-react'
 import { api } from '@/lib/api'
 import { formatMoney } from '@/lib/money'
+import { shopMonthStart, shopToday } from '@/lib/shop-time'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -12,8 +13,9 @@ import { Page } from '@/components/km/page'
 
 type Report = { title: string; columns: Record<string, [string, 'text' | 'money' | 'int']>; rows: Record<string, string | number>[]; totals: Record<string, number>; from: string; to: string }
 
-const today = () => new Date().toISOString().slice(0, 10)
-const monthStart = () => { const d = new Date(); d.setDate(1); return d.toISOString().slice(0, 10) }
+// Shop days (Addis Ababa): between midnight and 03:00 the UTC date is still yesterday.
+const today = () => shopToday()
+const monthStart = () => shopMonthStart()
 
 export function ReportsPage() {
   const [type, setType] = useState('revenue')
@@ -23,7 +25,7 @@ export function ReportsPage() {
   const r = useQuery({ queryKey: ['report', type, from, to], queryFn: async () => (await api.get<{ data: Report }>(`/reports/${type}`, { params: { from, to } })).data.data })
   const cell = (v: string | number | undefined, kind: string) => (kind === 'money' ? formatMoney(Number(v ?? 0)) : String(v ?? ''))
   const exportUrl = (format: 'csv' | 'pdf') => `/api/v1/admin/reports/${type}?${new URLSearchParams({ from, to, format })}`
-  const quick = (days: number) => { const d = new Date(); d.setDate(d.getDate() - days + 1); setFrom(d.toISOString().slice(0, 10)); setTo(today()) }
+  const quick = (days: number) => { setFrom(shopToday(1 - days)); setTo(today()) }
   return (
     <Page title='Reports' description='Real data only (demo data never counts). Pick a report and the dates; download as CSV (spreadsheets) or PDF.'>
       <div className='mb-4 grid gap-3 md:grid-cols-[1fr_auto_auto_auto]'>

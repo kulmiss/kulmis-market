@@ -25,7 +25,7 @@ shown in the shop currency.
 - After every payment: the buyer and the 3 people above them are checked
   (queued job `EvaluateBadges`, after the commissions exist).
 - Daily `badges:check` (04:17): loyalty streaks and lowered thresholds.
-- Monthly `badges:check --top-referrer` (1st, 05:13): last month's top
+- Monthly `badges:check --top-referrer` (1st at 05:13, tried again each day until the 7th if missed): last month's top
   referrers.
 - Opening the badges page also checks right away.
 

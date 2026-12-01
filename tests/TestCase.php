@@ -8,12 +8,19 @@ use App\Support\Settings;
 use App\Support\Totp;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 
 abstract class TestCase extends BaseTestCase
 {
     protected function setUp(): void
     {
         parent::setUp();
+        // TEST_NOW=2028-02-29T23:30:00 runs the whole suite as if "today" were that
+        // moment (local time), so month ends, leap days and midnight are tested on purpose.
+        $fixedNow = getenv('TEST_NOW');
+        if (is_string($fixedNow) && $fixedNow !== '') {
+            $this->travelTo(Carbon::parse($fixedNow, config('app.timezone')));
+        }
         // Like the real cache (file/redis): values are serialized and objects are
         // refused (serializable_classes = false), so caching a model fails here too.
         config(['cache.stores.array.serialize' => true]);

@@ -4,6 +4,7 @@ import { Pencil, Plus, Trash2, X } from 'lucide-react'
 import { useMutate } from '@/hooks/use-mutate'
 import { api } from '@/lib/api'
 import { formatDate, formatMoney } from '@/lib/money'
+import { shopDateTime } from '@/lib/shop-time'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
@@ -17,13 +18,9 @@ import { type Product } from './types'
 
 type Profit = { profit: number; line: string; regular?: number }
 
-/** "2026-11-16T10:00" for <input type=datetime-local>, in the browser's time. */
-const toLocal = (iso: string | null | undefined) => {
-  if (!iso) return ''
-  const d = new Date(iso)
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
-}
-const fromLocal = (v: string) => (v ? new Date(v).toISOString() : null)
+/** The form keeps shop time ("2026-11-16T10:00"); the server reads it as shop time too. */
+const toLocal = shopDateTime
+const fromLocal = (v: string) => v || null
 
 function useDebounced<T>(value: T, ms = 400): T {
   const [v, setV] = useState(value)
@@ -49,7 +46,7 @@ function ProductPicker({ value, label, onChange }: { value: { id: number; name: 
   }
   return (
     <div className='grid gap-1'>
-      <Input placeholder={label ?? 'Type a product name'} value={q} onChange={(e) => setQ(e.target.value)} />
+      <Input aria-label={label ?? 'Product name'} placeholder={label ?? 'Type a product name'} value={q} onChange={(e) => setQ(e.target.value)} />
       {(list.data ?? []).length > 0 && (
         <ul className='max-h-48 overflow-auto rounded-md border text-sm'>
           {list.data!.map((p) => (
@@ -103,7 +100,7 @@ function FlashDialog({ sale }: { sale?: FlashSale }) {
   const [product, setProduct] = useState<{ id: number; name: string; variants?: Product['variants'] } | null>(sale ? { id: sale.product_id, name: sale.product } : null)
   const [d, setD] = useState({
     product_variant_id: sale?.product_variant_id ?? null as number | null, price: sale?.price ?? 0,
-    starts_at: toLocal(sale?.starts_at ?? now.toISOString()), ends_at: toLocal(sale?.ends_at ?? new Date(now.getTime() + 86400000).toISOString()),
+    starts_at: toLocal(sale?.starts_at ?? now), ends_at: toLocal(sale?.ends_at ?? new Date(now.getTime() + 86400000)),
     stock_limit: sale?.stock_limit ?? null as number | null, is_active: sale?.is_active ?? true, accept_loss: false,
   })
   const price = useDebounced(d.price)
@@ -118,7 +115,7 @@ function FlashDialog({ sale }: { sale?: FlashSale }) {
       trigger={sale ? <Button size='icon' variant='ghost' aria-label='Edit'><Pencil /></Button> : <Button><Plus /> New flash sale</Button>}
       onSave={() => save.mutateAsync({ path: sale ? `/flash-sales/${sale.id}` : '/flash-sales', body: {
         ...d, product_id: product?.id, starts_at: fromLocal(d.starts_at), ends_at: fromLocal(d.ends_at) } })}>
-      <L label='Product'>{sale ? <p className='text-sm'>{sale.product}{sale.variant ? ` — ${sale.variant}` : ''}</p> : <ProductPicker value={product} onChange={(p) => { setProduct(p); setD({ ...d, product_variant_id: null }) }} />}</L>
+      <L label='Product' group>{sale ? <p className='text-sm'>{sale.product}{sale.variant ? ` — ${sale.variant}` : ''}</p> : <ProductPicker value={product} onChange={(p) => { setProduct(p); setD({ ...d, product_variant_id: null }) }} />}</L>
       {!sale && variants.length > 0 && (
         <L label='Option (empty = all options)'>
           <Select value={d.product_variant_id ? String(d.product_variant_id) : 'all'} onValueChange={(v) => setD({ ...d, product_variant_id: v === 'all' ? null : Number(v) })}>
@@ -222,6 +219,10 @@ function BundleDialog({ bundle }: { bundle?: Bundle }) {
   )
 }
 
-function L({ label, children }: { label: string; children: React.ReactNode }) {
-  return <div className='grid gap-1.5 text-sm leading-none font-medium'><span>{label}</span>{children}</div>
+function L({ label, children, group }: { label: string; children: React.ReactNode; group?: boolean }) {
+  // A real <label>: screen readers read it for the box inside (it was a plain <div>).
+  // "group" for the product picker: a label would click its first button (Choose another product).
+  return group
+    ? <div role='group' aria-label={label} className='grid gap-1.5 text-sm leading-none font-medium'><span>{label}</span>{children}</div>
+    : <label className='grid gap-1.5 text-sm leading-none font-medium'><span>{label}</span>{children}</label>
 }

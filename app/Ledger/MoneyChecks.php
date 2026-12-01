@@ -46,17 +46,18 @@ final class MoneyChecks
             $bySource[$r->source_type.':'.$r->source_id] = (int) $r->net;
         }
         // Per thing bought (an order may be paid in parts: gift card, wallet, transfer).
+        // Plain rows, not models: this reads every payment of the shop.
         $payments = Payment::query()->withoutGlobalScopes()->whereIn('status', [Payment::PAID, 'partially_refunded', 'refunded'])
-            ->get(['id', 'provider', 'payable_type', 'payable_id', 'amount', 'refunded_amount']);
+            ->toBase()->get(['id', 'provider', 'payable_type', 'payable_id', 'amount', 'refunded_amount']);
         $in = 0;
         $kept = [];
         $net = [];
         foreach ($payments as $p) {
             $key = $p->payable_type.':'.$p->payable_id;
-            $kept[$key] = ($kept[$key] ?? 0) + $p->amount - $p->refunded_amount;
+            $kept[$key] = ($kept[$key] ?? 0) + (int) $p->amount - (int) $p->refunded_amount;
             $net[$key] = ($net[$key] ?? $bySource[$key] ?? 0) + (int) ($earned[$p->id] ?? 0);
             if (! in_array($p->provider, [Payment::WALLET, Payment::GIFT_CARD], true)) {
-                $in += $p->amount - $p->refunded_amount; // new money only (wallet and gift-card money came in before)
+                $in += (int) $p->amount - (int) $p->refunded_amount; // new money only (wallet and gift-card money came in before)
             }
         }
         $bad = 0;

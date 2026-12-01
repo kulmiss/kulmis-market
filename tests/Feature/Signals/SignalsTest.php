@@ -14,6 +14,7 @@ use App\Signals\SignalAccess;
 use App\Support\Features;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
@@ -106,15 +107,27 @@ class SignalsTest extends TestCase
         $this->withHeaders(['X-Telegram-Bot-Api-Secret-Token' => 'nope'])->postJson('/api/v1/webhooks/telegram', [])->assertForbidden();
     }
 
+    public function test_paying_on_the_31st_keeps_the_31st_on_renewal(): void
+    {
+        $tz = config('app.timezone');
+        $this->travelTo(Carbon::parse('2027-01-31 10:00', $tz));
+        $sub = $this->guestPays();
+        $this->assertSame('2027-02-28 10:00', $sub->fresh()->current_period_end->timezone($tz)->format('Y-m-d H:i'));
+        $this->travelTo(Carbon::parse('2027-02-25 09:00', $tz));
+        $this->guestPays();
+        $this->assertSame('2027-03-31 10:00', $sub->fresh()->current_period_end->timezone($tz)->format('Y-m-d H:i'));
+    }
+
     public function test_removed_automatically_after_access_and_grace_end(): void
     {
         $sub = $this->guestPays();
         $this->start($sub, 1001);
         $this->joinRequest(1001);
 
-        $this->travel(32)->days();                // in grace
+        // Months are real calendar months (28-31 days): go from the dates, not a fixed count.
+        $this->travelTo($sub->fresh()->current_period_end->copy()->addHours(12)); // in grace
         $this->assertSame(0, app(SignalAccess::class)->sweep());
-        $this->travel(2)->days();                 // grace over
+        $this->travelTo($sub->fresh()->grace_ends_at->copy()->addMinute());       // grace over
         $this->assertSame(1, app(SignalAccess::class)->sweep());
 
         Http::assertSent(fn ($r) => str_ends_with($r->url(), 'banChatMember') && $r['user_id'] === 1001);
@@ -126,9 +139,10 @@ class SignalsTest extends TestCase
     public function test_renewing_extends_and_allows_rejoin(): void
     {
         $sub = $this->guestPays();
-        $end = $sub->current_period_end;
+        $start = $sub->purchases()->value('period_start');
         $this->guestPays();
-        $this->assertTrue($sub->fresh()->current_period_end->eq($end->copy()->addMonthNoOverflow()));
+        // Two paid months from the start day (31 Jan → 31 Mar, not 28 Mar).
+        $this->assertTrue($sub->fresh()->current_period_end->eq(Carbon::parse($start)->addMonthsNoOverflow(2)));
     }
 
     public function test_members_get_signals_free_and_lose_them_when_membership_ends(): void

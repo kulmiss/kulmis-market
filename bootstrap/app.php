@@ -8,6 +8,7 @@ use App\Http\Middleware\EnsureFeature;
 use App\Http\Middleware\EnsureStaff;
 use App\Http\Middleware\EnsureTwoFactor;
 use App\Http\Middleware\LinkCartToUser;
+use App\Http\Middleware\LocalTimes;
 use App\Http\Middleware\NormalizeQuery;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\ShareErrorsIfSession;
@@ -41,6 +42,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(SecurityHeaders::class);
         $middleware->append(StripControlCharacters::class);
+        $middleware->append(LocalTimes::class);
         $middleware->prepend(NormalizeQuery::class);
         // Production only (Laravel skips this locally and in tests): any other Host header gets 400.
         $middleware->trustHosts(at: fn () => TrustedHosts::patterns(), subdomains: false);

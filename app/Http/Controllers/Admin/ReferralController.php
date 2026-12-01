@@ -52,7 +52,7 @@ class ReferralController extends Controller
             'referrer_id' => ['nullable', 'integer', 'exists:users,id'],
             'reason' => ['required', 'string', 'min:5', 'max:500'],
         ]);
-        $new = $data['referrer_id'] ? User::query()->findOrFail($data['referrer_id']) : null;
+        $new = ($data['referrer_id'] ?? null) ? User::query()->findOrFail($data['referrer_id']) : null;
         $attribution->changeReferrer($user, $new, $data['reason'], (int) $request->user()->id);
 
         return response()->json(['data' => ['referrer_id' => $user->fresh()->referrer_id]]);

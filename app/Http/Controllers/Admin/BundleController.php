@@ -73,7 +73,7 @@ class BundleController extends Controller
             'description' => ['nullable', 'string', 'max:500'],
             'price' => ['required', 'integer', 'min:1'],
             'is_active' => ['boolean'],
-            'starts_at' => ['nullable', 'date'], 'ends_at' => ['nullable', 'date', 'after:starts_at'],
+            'starts_at' => ['bail', 'nullable', 'string', 'date'], 'ends_at' => ['bail', 'nullable', 'string', 'date', 'after:starts_at'],
             'items' => ['required', 'array', 'min:2', 'max:10'],
             'items.*.product_id' => ['required', 'integer', 'distinct:strict', 'exists:products,id'],
             'items.*.product_variant_id' => ['nullable', 'integer'],

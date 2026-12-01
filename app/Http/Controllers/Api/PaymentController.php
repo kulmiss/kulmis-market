@@ -8,6 +8,7 @@ use App\Models\Payment;
 use App\Payments\PaymentService;
 use App\Payments\Receipt;
 use App\Support\Features;
+use App\Support\Input;
 use App\Support\Phone;
 use App\Support\Settings;
 use Illuminate\Http\JsonResponse;
@@ -70,7 +71,7 @@ class PaymentController extends Controller
 
     private function order(Request $request, string $number): Order
     {
-        $phone = Phone::normalize((string) $request->input('phone'));
+        $phone = Phone::normalize(Input::text($request, 'phone'));
         $order = Order::query()->where('number', strtoupper($number))->where('phone', $phone ?? '')->first();
         abort_if($order === null, 404, 'Order not found.');
 

@@ -11,6 +11,9 @@ use App\Models\Product;
 use App\Models\User;
 use App\Payments\PaymentService;
 use App\Referral\ReferralCodes;
+use App\Support\Features;
+use App\Support\Period;
+use App\Support\Settings;
 use App\Support\TestClock;
 use App\Wallet\PayoutAccounts;
 use Illuminate\Http\UploadedFile;
@@ -74,12 +77,30 @@ final class Story
         return User::query()->where('email', self::email('abdi'))->exists();
     }
 
+    /** The last day the guide moves the clock to (day 35). */
+    public const LAST_DAY = 35;
+
+    /**
+     * Started late in a month (about the 21st or later), Abdi has been a member since
+     * 3 days before last month, so he reaches "3 months in a row" before day 35 and
+     * the 300 ETB loyalty reward appears, which the guide's numbers do not count.
+     */
+    public static function loyaltyRewardDuringTheGuide(?Carbon $day0 = null): bool
+    {
+        $day0 ??= now();
+        $since = $day0->copy()->timezone((string) config('app.timezone'))->startOfMonth()->subMonthNoOverflow()->subDays(3);
+        $every = max(1, Settings::int('loyalty.every_months'));
+
+        return Features::enabled('loyalty_reward') && Period::fullMonthsBetween($since, $day0->copy()->addDays(self::LAST_DAY)) >= $every;
+    }
+
     /** @return array<string, User> */
     public function build(bool $withTeam = false): array
     {
         if (self::exists()) {
             throw new RuntimeException('The story people are already there. Start clean first: php artisan migrate:fresh --seed --force');
         }
+        $clockBefore = Carbon::getTestNow(); // put back afterwards (a test clock, or none)
         $day0 = now()->startOfMinute();
         $lastMonth = $day0->copy()->startOfMonth()->subMonthNoOverflow();
         $hash = bcrypt(self::PASSWORD);
@@ -134,7 +155,7 @@ final class Story
                 }
             }
         } finally {
-            Carbon::setTestNow(null);
+            Carbon::setTestNow($clockBefore);
             TestClock::apply();
         }
 

@@ -40,6 +40,9 @@ return new class extends Migration
     {
         Schema::dropIfExists('download_grants');
         Schema::dropIfExists('product_files');
-        Schema::table('products', fn (Blueprint $t) => $t->dropColumn(['kind', 'member_discount', 'booking_at']));
+        Schema::table('products', function (Blueprint $t) {
+            $t->dropIndex(['kind']); // SQLite cannot drop a column that still has an index
+            $t->dropColumn(['kind', 'member_discount', 'booking_at']);
+        });
     }
 };

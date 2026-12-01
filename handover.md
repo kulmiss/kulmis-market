@@ -1,6 +1,6 @@
 # Handover — Kulmis Market
 
-_Last updated: Round 6 (switched off = never existed; top branch `pr/74-admin-off`)._
+_Last updated: Round 12 (bug hunt + speed; top branch `pr/99-bug-hunt`, stacked on #106)._
 
 Kulmis Market is an online shop for handcrafted Ethiopian products, plus a
 trading-signals service (private Telegram channel) and a paid monthly
@@ -165,6 +165,38 @@ One stack on `main`: `pr/67-auto-close` (#75) → `pr/74-admin-off`. The top PR 
 | `pr/89-report-dates` | Reports and monthly signal results: sales after 21:00 were missing from "today" (time-zone bug, found by the evening test run) |
 | `pr/90-shop-speed` | Tour and "Was this helpful?" scripts load only where used; help article styles in their own small CSS (phone speed budget in CI) |
 
+## Round 10 (home page builder)
+| Branch | What |
+|--------|------|
+| `pr/92-home-builder-core` | Versions (draft, planned, every publish), 17 section types with a schema, safe links, Blade partials, live numbers, publish / plan / restore (page cache cleared, activity log), switch "Home page builder", Content editor role. The "Current home page" template gives the same HTML as the fixed page (tested) |
+| `pr/93-home-media-testimonials` | Pictures (AVIF/WebP/JPEG, no metadata, alt text required), Video (YouTube no-cookie / Vimeo after a tap, or an ffmpeg re-encoded upload with a poster; ffmpeg in the Docker image), Gallery, customer quotes (only with the "real customer" tick), 4 more templates incl. Investor demo (demo rows) |
+| `pr/94-home-builder-editor` | Admin → Home page: drag and drop, side panel, live preview (phone/desktop, light/dark), undo/redo, autosave, leave warning, history, guide page |
+| `pr/95-home-docs-speed` | Screenshots in the guide and PDF, speed numbers, QUESTIONS, this file |
+
+Home page speed (Lighthouse, 3 runs each, local server, page cache on):
+| Page | Phone score | Phone LCP | Desktop score | Desktop LCP | Bytes | CLS |
+|---|---|---|---|---|---|---|
+| Fixed home page (before) | 75 / 100 / 100 | 1.15 / 1.22 / 1.20 s | 100 | 0.29–0.38 s | 138–148 KB | 0 |
+| Builder, Current template (after) | 100 / 100 / 100 | 1.24 / 1.14 / 1.20 s | 100 | 0.29–0.38 s | 138–148 KB | 0 |
+| Builder, Investor demo (every section type) | 100 / 100 / 100 | 1.16 / 1.11 / 1.15 s | 100 | 0.29–0.45 s | 200–210 KB | 0 |
+
+## Round 11 (guides check + full site test)
+| Branch | What |
+|--------|------|
+| `pr/96-guide-refresh` | Job 1 was already in place (Rounds 9–10); checked against the new list. The screenshot script now also takes the Home page builder pictures (tablet size, waits for a fresh two-step code); cheat sheet; PDF made again |
+| `pr/97-site-test-fixes` | Bugs from the full site test: readable colours (axe 0 problems, light and dark), member home no longer jumps (welcome tour), cut-off hints, wallet says when there is not enough to cash out, share-kit thumbnails, demo Content editor, cash-out help text, CI audit split (shipped code vs build tools) |
+| `pr/98-site-test-report` | SECURITY_REPORT Round 11, QUESTIONS #181–#182, this file |
+
+## Round 12 (bug hunt + speed)
+| Branch | What |
+|--------|------|
+| `pr/99-bug-hunt` | One PR on top of #106. Dates and months (31st renewals, admin times saved 3 h early, "Ends on" dates, shop days), every migration can be rolled back, monthly money jobs retry in the first week, broken input never crashes (fuzz 35 → 0), Firefox preview and console, accessibility (axe 0), security updates (Symfony, cross-spawn), speed on a big shop (Money health 7.0 s → 0.27 s, member pages under ~0.3 s). Full report: `docs/bug-hunt-performance-2026-12-02.md` |
+
+New tools for later rounds:
+- `TEST_NOW=2028-02-29T23:30:00 php artisan test` runs every test as if it were that moment (shop time). Run month ends, leap days and midnight before a release.
+- `tests/Feature/Platform/MigrationsTest.php` rolls back every migration and runs them again (SQLite here, MySQL in CI).
+- `App\Support\Input` (read text before validation), `App\Support\Period` (paid months and month counting), `admin/src/lib/shop-time.ts` (Addis Ababa dates in the admin, whatever the computer's time zone).
+
 ## Key decisions
 All decisions are in [QUESTIONS.md](QUESTIONS.md). The important ones:
 - Money is integer santim and double-entry. Balances are never stored.
@@ -184,6 +216,9 @@ All decisions are in [QUESTIONS.md](QUESTIONS.md). The important ones:
 See [docs/local-setup.md](docs/local-setup.md).
 
 ## Test status
+- Round 12: the whole suite on 7 dates (31 Jan, 28 Feb 23:30, 29 Feb 2028, 31 Mar, 30 Jun 00:05, 31 Dec 23:50, today) in separate copies; MySQL + SQLite; ~2,000 broken API requests and 192 broken form posts with 0 server errors; Chrome, Firefox and WebKit on phone and desktop (192 page visits, 0 problems); axe 64 checks 0 problems; Lighthouse phone 99–100 on 6 pages; speed measured on a copy with 13,000 orders and 174,000 ledger lines.
+- Round 11: the money story in a browser again (55/55, 60,050 / 5,780 / 54,270 = 90.4%); a crawler visited every page 5,986 times (13 kinds of people and staff, 360–1366 px, light/dark, 125% text): no errors left; axe-core 0 problems on 34 pages; Lighthouse home default and Investor demo 100 on phone and desktop.
+- Round 10: home page builder tests (HomeBuilderTest, HomeBuilderMediaTest) plus the whole suite on SQLite and MariaDB. The builder checked in a browser on a desktop, a tablet (820 px) and a phone (390 px); the shop home page on a phone and a desktop with the default and the Investor demo templates.
 - Round 9: 601 backend tests pass on SQLite and MariaDB. Setup wizard, welcome tour, Help and Guide checked in a browser on a phone and a desktop (light and dark).
 - Round 8: the whole TESTING_GUIDE.md run in a browser (Must 1–10 on a phone and again on a desktop, Should 1–10, Nice 1–4); all numbers match, ending at 60,050 / 5,780 / 54,270 = 90.4%. 573 backend tests pass on SQLite and MariaDB.
 - Round 6: 535 backend tests pass on SQLite and MariaDB (Pint, Larastan level 6). The never-existed crawl takes about 2 minutes.

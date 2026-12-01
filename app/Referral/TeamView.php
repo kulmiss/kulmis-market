@@ -21,8 +21,11 @@ use Illuminate\Support\Collection;
  */
 class TeamView
 {
-    /** @return array<string, mixed> */
-    public function for(User $member): array
+    /**
+     * @param  array{pending:int, available:int, payout:int}|null  $wallet  the member's balances, if the caller has them
+     * @return array<string, mixed>
+     */
+    public function for(User $member, ?array $wallet = null): array
     {
         app(ReferralCodes::class)->assign($member);
         $l1 = User::query()->with('membership')->where('referrer_id', $member->id)->orderByDesc('created_at')->get();
@@ -51,7 +54,7 @@ class TeamView
                 'level3_count' => $l3Count,
             ],
             'earnings_by_level' => collect([1, 2, 3])->mapWithKeys(fn ($l) => [$l => (int) ($earnings[$l] ?? 0)]),
-            'wallet' => Wallet::for($member)->summary(),
+            'wallet' => $wallet ?? Wallet::for($member)->summary(), // the caller may have it already
             'badge' => app(BadgeEngine::class)->summary($member),
             'share' => Features::enabled('referral.share_buttons') ? app(Engagement::class)->shareLinks(url('/r/'.$member->referral_code), (string) $member->referral_code) : null,
             'qr_url' => Features::enabled('referral.qr_codes') ? route('api.referral.qr') : null,

@@ -5,6 +5,7 @@ namespace Tests\Feature\Platform;
 use App\Demo\Demo;
 use App\Jobs\SendCustomerMessage;
 use App\Ledger\Wallet;
+use App\Models\MembershipPurchase;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Product;
@@ -22,6 +23,7 @@ use App\Telegram\TelegramClient;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -88,6 +90,15 @@ class DemoDataTest extends TestCase
         $this->assertStringContainsString('pexels.com/license', $credits);
     }
 
+    public function test_demo_data_can_be_added_while_show_demo_data_is_off(): void
+    {
+        Settings::set('demo.show', false); // e.g. switched off while trying things out
+        $this->seedDemo();
+        $this->assertTrue(Settings::get('demo.show'));
+        $this->assertGreaterThan(10, Order::query()->where('is_demo', true)->count(), 'orders were made');
+        $this->assertGreaterThan(5, MembershipPurchase::query()->where('is_demo', true)->where('status', 'paid')->count(), 'memberships were paid');
+    }
+
     public function test_the_seeder_refuses_to_run_in_production(): void
     {
         $this->app['env'] = 'production';
@@ -125,7 +136,8 @@ class DemoDataTest extends TestCase
         $star = User::query()->where('email', 'demo-member@kulmis.test')->firstOrFail();
         $this->assertGreaterThanOrEqual(25, User::query()->where('referrer_id', $star->id)->count(), 'a deep tree with many level-1 members');
         $this->assertTrue(User::query()->whereIn('referrer_id', User::query()->where('referrer_id', $star->id)->select('id'))->exists(), 'level 2');
-        foreach (['super_admin', 'manager', 'finance', 'fulfilment', 'support'] as $role) {
+        // Every staff role has a demo account (to try each one out).
+        foreach (array_keys(config('permissions.roles')) as $role) {
             $this->assertDatabaseHas('users', ['email' => "demo-$role@kulmis.test", 'role' => $role, 'is_demo' => true]);
         }
         $this->assertTrue(DB::table('payments')->where('status', 'awaiting_review')->exists());
@@ -181,6 +193,17 @@ class DemoDataTest extends TestCase
         // And back.
         $this->putJson('/api/v1/admin/demo', ['show' => true])->assertOk()->assertJsonPath('data.visible', true);
         $this->get("/shop/$slug")->assertOk();
+    }
+
+    public function test_demo_data_keeps_the_clock_and_is_never_in_the_future(): void
+    {
+        $now = Carbon::parse('2027-01-31 10:00', 'Africa/Addis_Ababa');
+        $this->travelTo($now);
+        $this->seedDemo();
+        $this->assertTrue(now()->eq($now), 'the clock is the one from before (here: the test clock), not the real time');
+        foreach (['orders' => 'created_at', 'journal_entries' => 'created_at', 'ledger_postings' => 'created_at', 'users' => 'created_at', 'payments' => 'created_at'] as $table => $col) {
+            $this->assertSame(0, DB::table($table)->where('is_demo', true)->where($col, '>', $now)->count(), "no demo $table later than now");
+        }
     }
 
     public function test_demo_and_real_money_are_never_mixed(): void

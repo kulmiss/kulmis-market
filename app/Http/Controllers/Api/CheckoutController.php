@@ -13,6 +13,7 @@ use App\Orders\OrderService;
 use App\Shop\GiftCards;
 use App\Support\Currency;
 use App\Support\Features;
+use App\Support\Input;
 use App\Support\Phone;
 use App\Wallet\WalletPayments;
 use Illuminate\Http\JsonResponse;
@@ -30,7 +31,7 @@ class CheckoutController extends Controller
             return response()->json(['message' => 'Please sign in to check out.', 'login_required' => true], 403);
         }
 
-        $request->merge(['phone' => Phone::normalize($request->input('phone')) ?? $request->input('phone')]);
+        $request->merge(['phone' => Input::phone($request)]);
         $data = $request->validate([
             'checkout_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9-]+$/'],
             'first_name' => ['required', 'string', 'max:80'],

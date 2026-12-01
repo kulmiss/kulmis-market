@@ -155,7 +155,7 @@ export function BonusPage() {
         <CardContent className='grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5'>
           {d.ladder.map((b) => (
             <div key={b.id} className='rounded-md border p-3'>
-              <div className='font-semibold' style={{ color: b.color }}>{b.name}</div>
+              <div className='font-semibold' data-badge-text style={{ '--badge': b.color } as React.CSSProperties}>{b.name}</div>
               <div className='text-xs text-muted-foreground'>{b.threshold} active members</div>
               <div className='mt-1 font-semibold tabular-nums'>{formatMoney(b.monthly_bonus)} / month</div>
             </div>

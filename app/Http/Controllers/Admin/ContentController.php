@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Banner;
 use App\Models\Page;
 use App\Support\Activity;
+use App\Support\EndOfDay;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -49,7 +50,7 @@ class ContentController extends Controller
             'color' => ['nullable', Rule::in(array_keys(Banner::COLORS))],
         ]);
         $banner ??= new Banner;
-        $banner->fill($data)->save();
+        $banner->fill(EndOfDay::apply($data))->save();
         Activity::log('banner.saved', $banner);
 
         return response()->json(['data' => $banner], $banner->wasRecentlyCreated ? 201 : 200);
