@@ -4,6 +4,7 @@ import { Clock, History, LayoutTemplate, MessageSquareQuote, Plus, Search as Sea
 import { toast } from 'sonner'
 import { api, errorMessage } from '@/lib/api'
 import { formatDate } from '@/lib/money'
+import { shopNowPlus } from '@/lib/shop-time'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -132,7 +133,7 @@ export function PublishDialog({ problems, onPublish, onSchedule, scheduled, disa
   async function go() {
     setBusy(true)
     try {
-      if (later) await onSchedule(new Date(at).toISOString())
+      if (later) await onSchedule(at) // shop time, read as shop time by the server
       else await onPublish(note)
       setOpen(false)
       setNote('')
@@ -155,7 +156,7 @@ export function PublishDialog({ problems, onPublish, onSchedule, scheduled, disa
             <ul className='mt-1 list-disc ps-5'>{problems.warnings.map((p, i) => <li key={i}>{p.message}</li>)}</ul>
           </div>
         )}
-        <label className='flex items-center gap-2 text-sm'><Checkbox checked={later} onCheckedChange={(c) => { setLater(Boolean(c)); setMinAt(localInput(Date.now() + 120_000)) }} /> Publish later, at a set time{scheduled && ' (replaces the planned one)'}</label>
+        <label className='flex items-center gap-2 text-sm'><Checkbox checked={later} onCheckedChange={(c) => { setLater(Boolean(c)); setMinAt(shopNowPlus(120_000)) }} /> Publish later, at a set time{scheduled && ' (replaces the planned one)'}</label>
         {later
           ? <label className='grid gap-1.5 text-sm font-medium'>Date and time<Input type='datetime-local' value={at} onChange={(e) => setAt(e.target.value)} min={minAt} /></label>
           : <label className='grid gap-1.5 text-sm font-medium'>Note for the history (optional)<Input value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} placeholder='e.g. Timket sale' /></label>}
@@ -254,7 +255,3 @@ export function QuotesDialog() {
   )
 }
 
-/** A time as the value of an <input type="datetime-local"> (the computer's own time zone). */
-function localInput(ms: number): string {
-  return new Date(ms - new Date(ms).getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
-}

@@ -4,6 +4,7 @@ import { Pencil, Plus } from 'lucide-react'
 import { useMutate } from '@/hooks/use-mutate'
 import { api } from '@/lib/api'
 import { formatBps, formatDate, formatMoney, toBirr, toSantim } from '@/lib/money'
+import { shopDate } from '@/lib/shop-time'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -81,7 +82,7 @@ export function CouponsPage() {
 function CouponDialog({ coupon }: { coupon?: Coupon }) {
   const [d, setD] = useState({
     code: coupon?.code ?? '', type: coupon?.type ?? 'percent', value: coupon?.value ?? 1000, min_subtotal: coupon?.min_subtotal ?? 0,
-    max_discount: coupon?.max_discount ?? null, ends_at: coupon?.ends_at?.slice(0, 10) ?? '', max_uses: coupon?.max_uses ?? null,
+    max_discount: coupon?.max_discount ?? null, ends_at: shopDate(coupon?.ends_at), max_uses: coupon?.max_uses ?? null,
     max_uses_per_customer: (coupon ? coupon.max_uses_per_customer : 1) as number | null, members_only: coupon?.members_only ?? false, is_active: coupon?.is_active ?? true,
   })
   const save = useMutate(coupon ? 'put' : 'post', ['coupons'], 'Coupon saved')

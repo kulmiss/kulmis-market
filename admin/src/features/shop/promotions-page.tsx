@@ -4,6 +4,7 @@ import { Pencil, Plus, Trash2, X } from 'lucide-react'
 import { useMutate } from '@/hooks/use-mutate'
 import { api } from '@/lib/api'
 import { formatDate, formatMoney } from '@/lib/money'
+import { shopDateTime } from '@/lib/shop-time'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
@@ -17,13 +18,9 @@ import { type Product } from './types'
 
 type Profit = { profit: number; line: string; regular?: number }
 
-/** "2026-11-16T10:00" for <input type=datetime-local>, in the browser's time. */
-const toLocal = (iso: string | null | undefined) => {
-  if (!iso) return ''
-  const d = new Date(iso)
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
-}
-const fromLocal = (v: string) => (v ? new Date(v).toISOString() : null)
+/** The form keeps shop time ("2026-11-16T10:00"); the server reads it as shop time too. */
+const toLocal = shopDateTime
+const fromLocal = (v: string) => v || null
 
 function useDebounced<T>(value: T, ms = 400): T {
   const [v, setV] = useState(value)
@@ -103,7 +100,7 @@ function FlashDialog({ sale }: { sale?: FlashSale }) {
   const [product, setProduct] = useState<{ id: number; name: string; variants?: Product['variants'] } | null>(sale ? { id: sale.product_id, name: sale.product } : null)
   const [d, setD] = useState({
     product_variant_id: sale?.product_variant_id ?? null as number | null, price: sale?.price ?? 0,
-    starts_at: toLocal(sale?.starts_at ?? now.toISOString()), ends_at: toLocal(sale?.ends_at ?? new Date(now.getTime() + 86400000).toISOString()),
+    starts_at: toLocal(sale?.starts_at ?? now), ends_at: toLocal(sale?.ends_at ?? new Date(now.getTime() + 86400000)),
     stock_limit: sale?.stock_limit ?? null as number | null, is_active: sale?.is_active ?? true, accept_loss: false,
   })
   const price = useDebounced(d.price)

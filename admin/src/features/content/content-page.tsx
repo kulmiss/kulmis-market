@@ -4,6 +4,7 @@ import { ExternalLink, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useMutate } from '@/hooks/use-mutate'
 import { api } from '@/lib/api'
 import { formatDate } from '@/lib/money'
+import { shopDate } from '@/lib/shop-time'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -84,7 +85,7 @@ function PageDialog({ page }: { page?: PageRow }) {
 
 function BannerDialog({ banner }: { banner?: BannerRow }) {
   const [d, setD] = useState({ color: banner?.color ?? 'dark', placement: banner?.placement ?? 'home', title: banner?.title ?? '', text: banner?.text ?? '', link_url: banner?.link_url ?? '',
-    link_text: banner?.link_text ?? '', starts_at: banner?.starts_at?.slice(0, 10) ?? '', ends_at: banner?.ends_at?.slice(0, 10) ?? '', is_active: banner?.is_active ?? true })
+    link_text: banner?.link_text ?? '', starts_at: shopDate(banner?.starts_at), ends_at: shopDate(banner?.ends_at), is_active: banner?.is_active ?? true })
   const save = useMutate(banner ? 'put' : 'post', ['banners'], 'Banner saved')
   return (
     <FormDialog title={banner ? 'Edit banner' : 'New banner'} trigger={banner ? <Button aria-label='Edit' size='icon' variant='ghost'><Pencil /></Button> : <Button><Plus /> New banner</Button>}

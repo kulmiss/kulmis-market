@@ -5,6 +5,7 @@ import { AlertTriangle, Banknote, Crown, Package, Radio, ShieldAlert, TrendingUp
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { api } from '@/lib/api'
 import { formatMoney } from '@/lib/money'
+import { shopToday } from '@/lib/shop-time'
 import { useAuthStore } from '@/stores/auth-store'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -46,10 +47,8 @@ export function Dashboard() {
     enabled: allowed, // roles without the dashboard are sent to their first page: no 403 on the way
     queryKey: ['dashboard', days, data],
     queryFn: async () => {
-      const to = new Date()
-      const from = new Date(Date.now() - (days - 1) * 86400_000)
-      const iso = (x: Date) => x.toISOString().slice(0, 10)
-      return (await api.get<{ data: D }>('/dashboard', { params: { from: iso(from), to: iso(to), data } })).data.data
+      // Shop days (Addis Ababa), not UTC days: just after midnight UTC is still yesterday.
+      return (await api.get<{ data: D }>('/dashboard', { params: { from: shopToday(1 - days), to: shopToday(), data } })).data.data
     },
   })
   const d = q.data
