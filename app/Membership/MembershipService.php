@@ -17,6 +17,7 @@ use App\Notify\Message;
 use App\Support\Activity;
 use App\Support\Features;
 use App\Support\Money;
+use App\Support\Period;
 use App\Support\Settings;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
@@ -63,7 +64,9 @@ class MembershipService
 
             $continuing = $m->exists && $m->isActive($now) && $m->current_period_end !== null;
             $start = $continuing ? $m->current_period_end->copy() : $now->copy();
-            $end = $start->copy()->addMonthNoOverflow();
+            $previous = $continuing ? MembershipPurchase::query()->where('user_id', $p->user_id)->where('status', 'paid')
+                ->where('period_end', $start)->latest('id')->value('period_start') : null;
+            $end = Period::oneMonthFrom($start, $previous ? Carbon::parse($previous) : null);
             $m->fill([
                 'status' => 'active',
                 'current_period_start' => $continuing ? $m->current_period_start : $start,
@@ -210,7 +213,7 @@ class MembershipService
                 if (! $m->isActive($now)) {
                     return;
                 }
-                $months = (int) floor($m->continuous_since->diffInMonths($now));
+                $months = Period::fullMonthsBetween($m->continuous_since, $now);
                 $due = intdiv($months, $every);
                 for ($seq = 1; $seq <= $due; $seq++) {
                     $exists = DB::table('loyalty_rewards')->where('user_id', $m->user_id)

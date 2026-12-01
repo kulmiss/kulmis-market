@@ -17,6 +17,7 @@ use App\Models\UserBadge;
 use App\Referral\TeamView;
 use App\Support\Features;
 use App\Support\Money;
+use App\Support\Period;
 use App\Support\Settings;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
@@ -181,7 +182,7 @@ class MemberDashboard
     {
         $m = Membership::query()->where('user_id', $user->id)->first();
         $active = Members::isActive($user);
-        $streak = $active && $m?->continuous_since ? (int) floor($m->continuous_since->diffInMonths(now())) : 0;
+        $streak = $active && $m?->continuous_since ? Period::fullMonthsBetween($m->continuous_since, now()) : 0;
         $every = max(1, Settings::int('loyalty.every_months'));
 
         return [
