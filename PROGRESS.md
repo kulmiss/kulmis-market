@@ -3,12 +3,12 @@
 Updated after every step. Newest round first.
 
 ## Now
-📍 **Now:** Step 7 of 7 — report + the one top PR
-📊 **Progress:** ▓▓▓▓▓▓▓▓▓░ 90% done / 10% left
-✅ **Just finished:** fuzz (35 server errors → 0), Firefox/WebKit (0 problems), axe (0), all tests on 7 dates
-⏭️ **Next:** push, open the top PR, CI green, report
-⚠️ **Waiting for you:** stack on #106? (I did: recommended) · alert on failed background jobs? (QUESTIONS F)
-⏱️ **Time left (estimate):** about 1 hour
+📍 **Now:** Step 7 of 7 — done; waiting for your one merge
+📊 **Progress:** ▓▓▓▓▓▓▓▓▓▓ 100% done / 0% left
+✅ **Just finished:** top PR #116 open, CI green; report in `docs/bug-hunt-performance-2026-12-02.md`
+⏭️ **Next:** your next request
+⚠️ **Waiting for you:** merge only #116 with **Create a merge commit** · stack on #106 OK? · alert on failed background jobs? (QUESTIONS F)
+⏱️ **Time left (estimate):** none for Round 12
 
 ## Round 12 — bug hunt + speed (one PR on top of #106)
 - [x] 1. Know the project + baseline (625 tests, 2 failing on 1 Dec; speed on a big copy)
@@ -17,7 +17,7 @@ Updated after every step. Newest round first.
 - [x] 4. Speed: Money health, Badge bonus, accounts, member pages (measured before/after)
 - [x] 5. Accessibility (axe 0), Chrome + Firefox + WebKit (0 problems)
 - [x] 6. Release readiness: deploy steps, rollback, phone checklist (in the report)
-- [ ] 7. Report + top PR with CI green
+- [x] 7. Report + top PR #116 with CI green
 
 ## Round 11 — guides + full site test (PRs #104 → #105 → #106)
 - [x] 1. Check Job 1 (guides, Help, wizard, tour) against the new list
