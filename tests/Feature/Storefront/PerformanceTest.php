@@ -88,6 +88,18 @@ class PerformanceTest extends ReferralTestCase
         }
     }
 
+    public function test_member_home_adds_up_the_wallet_once(): void
+    {
+        [$top] = $this->chain();
+        $this->actingAs($top->fresh(), 'web');
+        $this->get('/account')->assertOk();
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $this->get('/account')->assertOk()->assertSee('Ready to use');
+        $sums = collect(DB::getQueryLog())->filter(fn ($q) => str_contains($q['query'], 'COALESCE(SUM(ledger_postings.amount)'))->count();
+        $this->assertSame(1, $sums, 'wallet balances once per page (was 3 times)');
+    }
+
     public function test_admin_dashboard_is_cached_until_money_moves(): void
     {
         config(['cache.default' => 'database']); // like production: values really go through (un)serialize

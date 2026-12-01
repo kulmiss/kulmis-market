@@ -157,7 +157,9 @@ final class MemberTables
 
     public static function money(Request $request, User $user): MemberTable
     {
-        $accounts = DB::table('ledger_accounts')->where('user_id', $user->id)->pluck('id')->all();
+        // The member's 3 wallet places (code "user:ID:pending" etc.), looked up once: the lines
+        // are read without joins, so a long history stays quick (count and page use indexes).
+        $codes = DB::table('ledger_accounts')->where('user_id', $user->id)->pluck('code', 'id')->all();
 
         return (new MemberTable('money', [
             'created_at' => ['Date', 'datetime', true],
@@ -166,21 +168,21 @@ final class MemberTables
             'amount' => ['Amount', 'money', true, 'end'],
         ], ['bucket' => ['label' => 'Where', 'options' => self::buckets()]], 'Search, e.g. '.(Features::enabled('wallet.spend') ? 'paid' : 'fixed'), '', 'No money moved yet.'))->fromQuery(
             $request,
-            Posting::query()->whereIn('ledger_postings.ledger_account_id', $accounts ?: [0])
-                ->join('ledger_accounts', 'ledger_accounts.id', '=', 'ledger_postings.ledger_account_id')
-                ->join('journal_entries', 'journal_entries.id', '=', 'ledger_postings.journal_entry_id')
-                ->select('ledger_postings.id', 'ledger_postings.amount', 'ledger_postings.created_at', 'ledger_accounts.code', 'journal_entries.type', 'journal_entries.description'),
-            ['created_at' => 'ledger_postings.created_at', 'amount' => 'ledger_postings.amount'],
+            Posting::query()->whereIn('ledger_account_id', array_keys($codes) ?: [0])
+                ->with('entry:id,type,description')
+                ->select('id', 'amount', 'created_at', 'ledger_account_id', 'journal_entry_id'),
+            // The member sees money in as a plus (it is stored as a credit, a minus): sort by what is shown.
+            ['created_at' => 'created_at', 'amount' => DB::raw('-amount')],
             function (Builder $q, string $v) {
                 $types = array_values(array_filter(array_keys(self::MONEY_TYPES), fn ($t) => str_contains(mb_strtolower(self::moneyType($t)), mb_strtolower($v))));
-                $q->where(fn ($w) => $w->where('journal_entries.description', 'like', "%$v%")->orWhereIn('journal_entries.type', $types ?: ['']));
+                $q->whereHas('entry', fn ($e) => $e->where('description', 'like', "%$v%")->orWhereIn('type', $types ?: ['']));
             },
             fn (Posting $p) => ['_id' => $p->id, 'created_at' => $p->created_at->toIso8601String(),
-                'what' => self::moneyType((string) $p->getAttribute('type'), (string) $p->getAttribute('description')),
-                'where' => self::buckets()[explode(':', (string) $p->getAttribute('code'))[2] ?? ''] ?? '',
+                'what' => self::moneyType((string) $p->entry?->type, (string) $p->entry?->description),
+                'where' => self::buckets()[explode(':', (string) ($codes[$p->ledger_account_id] ?? ''))[2] ?? ''] ?? '',
                 // The wallet is money the shop owes you: a credit is money in.
                 'amount' => -$p->amount],
-            ['bucket' => fn (Builder $q, string $b) => $q->where('ledger_accounts.code', "user:{$user->id}:$b")],
+            ['bucket' => fn (Builder $q, string $b) => $q->where('ledger_account_id', array_search("user:{$user->id}:$b", $codes, true) ?: 0)],
         );
     }
 

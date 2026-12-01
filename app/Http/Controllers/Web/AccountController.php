@@ -53,11 +53,13 @@ class AccountController extends Controller
         $member = $user->isActiveMember();
         $chart = $request->query('chart') === 'monthly' ? 'monthly' : 'daily';
 
+        $dash = $dashboard->for($user, $chart);
+
         return view('member.home', [
             'user' => $user,
             'isMember' => $member,
-            'dash' => $dashboard->for($user, $chart),
-            'wallet' => Wallet::for($user)->summary(),
+            'dash' => $dash,
+            'wallet' => $dash['wallet'],
             'signalsLink' => $this->signalsLink($user, $member),
             'earlyAccess' => $member && Features::memberBenefit('shop.early_access')
                 ? Product::query()->visibleTo(true)->where('release_at', '>', now())->with(['images', 'variants'])->limit(6)->get() : collect(),
