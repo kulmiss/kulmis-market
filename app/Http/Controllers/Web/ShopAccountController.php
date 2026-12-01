@@ -10,6 +10,7 @@ use App\Models\Product;
 use App\Models\User;
 use App\Models\WishlistItem;
 use App\Pricing\PricingException;
+use App\Support\Input;
 use App\Support\Phone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -128,7 +129,7 @@ class ShopAccountController extends Controller
     /** @return array<string, mixed> */
     private function validated(Request $request): array
     {
-        $request->merge(['phone' => Phone::normalize($request->input('phone')) ?? $request->input('phone')]);
+        $request->merge(['phone' => Input::phone($request)]);
 
         return $request->validate([
             'label' => ['nullable', 'string', 'max:40'],

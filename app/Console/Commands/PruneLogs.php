@@ -22,9 +22,9 @@ class PruneLogs extends Command
 
     public function handle(): int
     {
-        $cutoff = now()->subMonths(13);
+        $cutoff = now()->subMonthsNoOverflow(13);
         $events = DB::table('activity_log')->whereIn('action', self::ROUTINE)->where('created_at', '<', $cutoff)->delete();
-        $devices = DB::table('user_devices')->where('last_seen_at', '<', now()->subMonths(13))->delete();
+        $devices = DB::table('user_devices')->where('last_seen_at', '<', now()->subMonthsNoOverflow(13))->delete();
         $this->info("Removed $events routine log entries and $devices stale device records.");
 
         return self::SUCCESS;

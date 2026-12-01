@@ -13,6 +13,7 @@ use App\Security\SecurityAlerts;
 use App\Security\Sessions;
 use App\Security\TwoFactor;
 use App\Support\Activity;
+use App\Support\Input;
 use App\Support\Phone;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -42,7 +43,7 @@ class AccountController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
-        $request->merge(['email' => $request->input('email') ? mb_strtolower(trim((string) $request->input('email'))) : null]);
+        $request->merge(['email' => Input::email($request)]);
         $data = $request->validate([
             'first_name' => ['required', 'string', 'max:80'],
             'last_name' => ['required', 'string', 'max:80'],

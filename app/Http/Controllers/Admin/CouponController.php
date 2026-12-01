@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Coupon;
 use App\Support\Activity;
 use App\Support\EndOfDay;
+use App\Support\Input;
 use App\Support\TableQuery;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -42,7 +43,7 @@ class CouponController extends Controller
     /** @return array<string, mixed> */
     private function validated(Request $request, ?Coupon $coupon = null): array
     {
-        $request->merge(['code' => strtoupper(trim((string) $request->input('code')))]);
+        $request->merge(['code' => strtoupper(trim(Input::text($request, 'code') ?? ''))]);
 
         $data = $request->validate([
             'code' => ['required', 'string', 'max:40', 'regex:/^[A-Z0-9_-]+$/', Rule::unique('coupons', 'code')->ignore($coupon?->id)],
@@ -50,7 +51,7 @@ class CouponController extends Controller
             'value' => ['required', 'integer', 'min:1', Rule::when($request->input('type') === Coupon::PERCENT, ['max:10000'])],
             'min_subtotal' => ['nullable', 'integer', 'min:0'],
             'max_discount' => ['nullable', 'integer', 'min:1'],
-            'starts_at' => ['nullable', 'date'], 'ends_at' => ['nullable', 'date', 'after_or_equal:starts_at'],
+            'starts_at' => ['bail', 'nullable', 'string', 'date'], 'ends_at' => ['bail', 'nullable', 'string', 'date', 'after_or_equal:starts_at'],
             'max_uses' => ['nullable', 'integer', 'min:1'], 'max_uses_per_customer' => ['nullable', 'integer', 'min:1'],
             'members_only' => ['boolean'], 'is_active' => ['boolean'], 'note' => ['nullable', 'string', 'max:255'],
         ]);

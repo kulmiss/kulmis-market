@@ -28,6 +28,7 @@ use App\Shop\GiftCards;
 use App\Signals\SignalAccess;
 use App\Signals\SignalStats;
 use App\Support\Features;
+use App\Support\Input;
 use App\Support\Phone;
 use App\Support\Settings;
 use App\Wallet\CashOuts;
@@ -246,7 +247,7 @@ class AccountController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
-        $request->merge(['phone' => Phone::normalize($request->input('phone')) ?? $request->input('phone')]);
+        $request->merge(['phone' => Input::phone($request)]);
         $data = $request->validate([
             'first_name' => ['required', 'string', 'max:80'], 'last_name' => ['nullable', 'string', 'max:80'],
             'phone' => ['required', fn ($a, $v, $fail) => Phone::isValid($v) ?: $fail('Enter a valid Ethiopian mobile number.')],

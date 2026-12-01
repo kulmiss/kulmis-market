@@ -99,7 +99,7 @@ class ContestController extends Controller
         return $request->validate([
             'name' => ['required', 'string', 'max:120'], 'description' => ['nullable', 'string', 'max:500'],
             'rule' => ['required', Rule::in(array_keys(Contest::RULES))],
-            'starts_at' => ['required', 'date'], 'ends_at' => ['required', 'date', 'after:starts_at'],
+            'starts_at' => ['bail', 'required', 'string', 'date'], 'ends_at' => ['bail', 'required', 'string', 'date', 'after:starts_at'],
             'prizes' => ['required', 'array', 'min:1', 'max:10'], 'prizes.*' => ['integer', 'min:0', 'max:100000000'],
             'min_score' => ['nullable', 'integer', 'min:1', 'max:100000'],
         ]) + ['min_score' => 1];
