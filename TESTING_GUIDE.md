@@ -31,6 +31,8 @@ docker compose exec app php artisan km:story
 
 This **deletes everything in your local shop** (never a live shop) and creates the people of the story. The last command prints a table and a line like `Last month for the badge bonus: 2026-10`. **Write that month down.**
 
+> **Start between the 1st and the 20th of a month.** Later in the month, Abdi reaches "3 months in a row" before day 35 and gets the 300 ETB loyalty reward, which the numbers below do not count. `km:story` warns you when this happens; then switch off **Loyalty reward** in Admin → Switches before you start.
+
 **From now on, this moment is "day 0".**
 
 - Shop: **http://localhost:8090**

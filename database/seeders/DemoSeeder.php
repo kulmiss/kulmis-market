@@ -41,6 +41,7 @@ use App\Signals\SignalAccess;
 use App\Support\Settings;
 use App\Wallet\CashOuts;
 use App\Wallet\PayoutAccounts;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Seeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -70,6 +71,10 @@ class DemoSeeder extends Seeder
     public const DAYS = 180;
 
     private int $days = self::DAYS;
+
+    private ?CarbonInterface $clockBefore = null;
+
+    private Carbon $until;
 
     private int $placed = 0;
 
@@ -112,6 +117,10 @@ class DemoSeeder extends Seeder
             $this->command?->info('"Show demo data" was off. It is on now, so you can see the demo data.');
         }
         mt_srand(2026);
+        // The clock from before (a test clock, the local "pretend" clock, or the real time):
+        // demo history ends there and the clock is put back to it afterwards.
+        $this->clockBefore = Carbon::getTestNow();
+        $this->until = now()->copy();
         $this->days = max(14, (int) (self::flag('DEMO_DAYS') ?? self::DAYS)); // shorter history for tests
         $this->hash = Hash::make(self::PASSWORD);
         // Demo phones are +251 900… and demo emails end in .test: nothing is ever sent to them.
@@ -125,7 +134,7 @@ class DemoSeeder extends Seeder
                 }
             });
         } finally {
-            Carbon::setTestNow();
+            Carbon::setTestNow($this->clockBefore);
         }
         $this->command?->info('Demo data added. Accounts: docs/local-setup.md (password "'.self::PASSWORD.'").');
     }
@@ -289,7 +298,7 @@ class DemoSeeder extends Seeder
             $this->cancelStaleOrders();
         }
 
-        Carbon::setTestNow();
+        Carbon::setTestNow($this->clockBefore);
         $this->finishingTouches();
     }
 
@@ -302,7 +311,9 @@ class DemoSeeder extends Seeder
 
     private function at(Carbon $day, int $hour): void
     {
-        Carbon::setTestNow($day->copy()->setTime($hour, mt_rand(0, 59), mt_rand(0, 59)));
+        $at = $day->copy()->setTime($hour, mt_rand(0, 59), mt_rand(0, 59));
+        // Today's history stops at the time the demo is added: nothing "later today".
+        Carbon::setTestNow($at->gt($this->until) ? $this->until->copy()->subMinutes(mt_rand(1, 50)) : $at);
     }
 
     private function staff(): void
@@ -707,7 +718,7 @@ class DemoSeeder extends Seeder
         $order = app(Checkout::class)->place($cart, ['first_name' => $shopper->first_name ?? 'Mulu', 'last_name' => $shopper->last_name ?? 'Demo',
             'phone' => $shopper->phone ?? $this->phone(), 'city' => 'Addis Ababa', 'address' => 'Bole, near Edna Mall'], $shopper, (string) Str::uuid());
         app(PaymentService::class)->submitProof($order, Payment::TELEBIRR, $this->proof(), 'TB'.mt_rand(100000, 999999), '0900'.mt_rand(100000, 999999));
-        Carbon::setTestNow();
+        Carbon::setTestNow($this->clockBefore);
 
         $graceUser = collect($this->members)->map(fn ($m) => $m[0])->first(fn (User $u) => ! $u->is($this->named['member']) && ! $u->is($this->named['new'])
             && Membership::query()->where('user_id', $u->id)->where('status', 'active')->exists());

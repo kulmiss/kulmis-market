@@ -23,6 +23,7 @@ use App\Telegram\TelegramClient;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -192,6 +193,17 @@ class DemoDataTest extends TestCase
         // And back.
         $this->putJson('/api/v1/admin/demo', ['show' => true])->assertOk()->assertJsonPath('data.visible', true);
         $this->get("/shop/$slug")->assertOk();
+    }
+
+    public function test_demo_data_keeps_the_clock_and_is_never_in_the_future(): void
+    {
+        $now = Carbon::parse('2027-01-31 10:00', 'Africa/Addis_Ababa');
+        $this->travelTo($now);
+        $this->seedDemo();
+        $this->assertTrue(now()->eq($now), 'the clock is the one from before (here: the test clock), not the real time');
+        foreach (['orders' => 'created_at', 'journal_entries' => 'created_at', 'ledger_postings' => 'created_at', 'users' => 'created_at', 'payments' => 'created_at'] as $table => $col) {
+            $this->assertSame(0, DB::table($table)->where('is_demo', true)->where($col, '>', $now)->count(), "no demo $table later than now");
+        }
     }
 
     public function test_demo_and_real_money_are_never_mixed(): void

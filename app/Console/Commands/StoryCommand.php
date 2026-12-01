@@ -41,6 +41,10 @@ class StoryCommand extends Command
             },
         ])->values()->all());
         $this->line('Last month for the badge bonus: '.now()->startOfMonth()->subMonthNoOverflow()->format('Y-m'));
+        if (Story::loyaltyRewardDuringTheGuide()) {
+            $this->warn('Today is late in the month: before day '.Story::LAST_DAY.' Abdi reaches 3 months in a row and gets the 300 ETB loyalty reward, '
+                .'which the guide does not count. For the exact numbers: switch off "Loyalty reward" in Admin → Switches, or start between the 1st and the 20th.');
+        }
 
         return self::SUCCESS;
     }
