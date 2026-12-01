@@ -79,5 +79,6 @@ function ItemDialog({ item, targets }: { item?: Item; targets: Record<string, st
 }
 
 function L({ label, children }: { label: string; children: React.ReactNode }) {
-  return <div className='grid gap-1.5 text-sm leading-none font-medium'><span>{label}</span>{children}</div>
+  // A real <label>: screen readers read it for the box inside (it was a plain <div>).
+  return <label className='grid gap-1.5 text-sm leading-none font-medium'><span>{label}</span>{children}</label>
 }

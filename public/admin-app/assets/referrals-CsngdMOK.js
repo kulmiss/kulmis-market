@@ -1,1 +1,0 @@
-import{a as e}from"./money-pages-B2vCtl_F.js";import{o as t}from"./index-D9cjA6fM.js";import{c as n}from"./dist-BXPugWsx.js";var r=n(),i=function(){let{user:n}=t.useSearch();return(0,r.jsx)(e,{initialUser:n},n)};export{i as component};

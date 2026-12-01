@@ -60,7 +60,7 @@ function Row({ s, t, active, first, last, hasError, onSelect, onToggle, onUp, on
       <button type='button' {...attributes} {...listeners} className='flex h-11 w-7 shrink-0 cursor-grab touch-none items-center justify-center text-muted-foreground active:cursor-grabbing' aria-label={`Move ${label} (drag, or Space then arrow keys)`}>
         <GripVertical className='size-4' />
       </button>
-      <button type='button' onClick={onSelect} className={`grid min-w-0 flex-1 py-2 text-start ${greyed ? 'opacity-55' : ''}`} aria-current={active ? 'true' : undefined}>
+      <button type='button' onClick={onSelect} className={`grid min-w-0 flex-1 py-2 text-start ${greyed ? 'text-muted-foreground' : ''}`} aria-current={active ? 'true' : undefined}>
         <span className='flex items-center gap-1.5 text-sm font-medium'>
           {label}{!s.on && <EyeOff className='size-3.5' aria-label='switched off' />}{hasError && <TriangleAlert className='size-3.5 text-destructive' aria-label='needs fixing' />}
         </span>

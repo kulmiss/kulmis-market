@@ -1,1 +1,0 @@
-import{t as e}from"./promotions-page-Dp5aTOvX.js";var t=e;export{t as component};

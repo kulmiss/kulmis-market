@@ -1,1 +1,0 @@
-import{t as e}from"./money-pages-B2vCtl_F.js";var t=e;export{t as component};

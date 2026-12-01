@@ -46,7 +46,7 @@ function ProductPicker({ value, label, onChange }: { value: { id: number; name: 
   }
   return (
     <div className='grid gap-1'>
-      <Input placeholder={label ?? 'Type a product name'} value={q} onChange={(e) => setQ(e.target.value)} />
+      <Input aria-label={label ?? 'Product name'} placeholder={label ?? 'Type a product name'} value={q} onChange={(e) => setQ(e.target.value)} />
       {(list.data ?? []).length > 0 && (
         <ul className='max-h-48 overflow-auto rounded-md border text-sm'>
           {list.data!.map((p) => (
@@ -115,7 +115,7 @@ function FlashDialog({ sale }: { sale?: FlashSale }) {
       trigger={sale ? <Button size='icon' variant='ghost' aria-label='Edit'><Pencil /></Button> : <Button><Plus /> New flash sale</Button>}
       onSave={() => save.mutateAsync({ path: sale ? `/flash-sales/${sale.id}` : '/flash-sales', body: {
         ...d, product_id: product?.id, starts_at: fromLocal(d.starts_at), ends_at: fromLocal(d.ends_at) } })}>
-      <L label='Product'>{sale ? <p className='text-sm'>{sale.product}{sale.variant ? ` — ${sale.variant}` : ''}</p> : <ProductPicker value={product} onChange={(p) => { setProduct(p); setD({ ...d, product_variant_id: null }) }} />}</L>
+      <L label='Product' group>{sale ? <p className='text-sm'>{sale.product}{sale.variant ? ` — ${sale.variant}` : ''}</p> : <ProductPicker value={product} onChange={(p) => { setProduct(p); setD({ ...d, product_variant_id: null }) }} />}</L>
       {!sale && variants.length > 0 && (
         <L label='Option (empty = all options)'>
           <Select value={d.product_variant_id ? String(d.product_variant_id) : 'all'} onValueChange={(v) => setD({ ...d, product_variant_id: v === 'all' ? null : Number(v) })}>
@@ -219,6 +219,10 @@ function BundleDialog({ bundle }: { bundle?: Bundle }) {
   )
 }
 
-function L({ label, children }: { label: string; children: React.ReactNode }) {
-  return <div className='grid gap-1.5 text-sm leading-none font-medium'><span>{label}</span>{children}</div>
+function L({ label, children, group }: { label: string; children: React.ReactNode; group?: boolean }) {
+  // A real <label>: screen readers read it for the box inside (it was a plain <div>).
+  // "group" for the product picker: a label would click its first button (Choose another product).
+  return group
+    ? <div role='group' aria-label={label} className='grid gap-1.5 text-sm leading-none font-medium'><span>{label}</span>{children}</div>
+    : <label className='grid gap-1.5 text-sm leading-none font-medium'><span>{label}</span>{children}</label>
 }
