@@ -9,6 +9,7 @@ use App\Models\ProductVariant;
 use App\Pricing\PricingException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cookie;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -49,11 +50,17 @@ class CartManager
         if ($variantId !== null && ! ProductVariant::query()->where('product_id', $productId)->where('is_active', true)->whereKey($variantId)->exists()) {
             throw new PricingException('That option is not available.');
         }
-        $item = $cart->items()->firstOrNew(['product_id' => $productId, 'product_variant_id' => $variantId]);
-        $item->quantity = min(99, (int) $item->quantity + $quantity);
-        $item->save();
 
-        return $item;
+        // One add at a time per cart: a double tap must add to the same line, not make a second
+        // line (the database cannot stop that for products without options: their option is NULL).
+        return DB::transaction(function () use ($cart, $productId, $variantId, $quantity) {
+            Cart::query()->whereKey($cart->id)->lockForUpdate()->value('id');
+            $item = $cart->items()->firstOrNew(['product_id' => $productId, 'product_variant_id' => $variantId]);
+            $item->quantity = min(99, (int) $item->quantity + $quantity);
+            $item->save();
+
+            return $item;
+        });
     }
 
     public function setQuantity(Cart $cart, int $itemId, int $quantity): void

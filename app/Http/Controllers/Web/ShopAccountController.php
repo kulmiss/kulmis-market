@@ -47,7 +47,7 @@ class ShopAccountController extends Controller
         if (WishlistItem::query()->where('user_id', $user->id)->count() >= 200) {
             return back()->withErrors(['wishlist' => 'Your wishlist is full (200 items). Remove some first.']);
         }
-        WishlistItem::query()->firstOrCreate(['user_id' => $user->id, 'product_id' => $product->id]);
+        WishlistItem::query()->createOrFirst(['user_id' => $user->id, 'product_id' => $product->id]); // a double click saves it once, no error
 
         return back()->with('status', 'Saved to your wishlist.');
     }
