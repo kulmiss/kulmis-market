@@ -9,6 +9,7 @@ use App\Models\CustomRequest;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Product;
+use App\Models\User;
 use App\Notify\NotifyPrefs;
 use App\Payments\PaymentService;
 use App\Shop\Winback;
@@ -121,5 +122,22 @@ class DepositsWinbackTest extends ReferralTestCase
         $this->assertNotNull($old->fresh()->winback_sent_at);
         Bus::assertDispatched(SendCustomerMessage::class, fn ($j) => $j->message->type === 'winback' && str_contains($j->message->body, $c->code));
         unset($recent, $quiet);
+    }
+
+    public function test_win_back_still_reaches_people_when_many_others_said_no_to_offers(): void
+    {
+        $order = fn (User $u) => Order::query()->create(['number' => 'KM'.$u->id.random_int(100, 999), 'user_id' => $u->id, 'first_name' => 'A', 'phone' => '+251911000001',
+            'city' => 'A', 'address' => 'B', 'list_subtotal' => 1, 'merchandise_total' => 1, 'total' => 1, 'checkout_key' => uniqid('k', true),
+            'status' => Order::DELIVERED, 'paid_at' => now()->subDays(90), 'created_at' => now()->subDays(90)]);
+        // 500 old customers who said no to offers, made first (lowest ids) ...
+        foreach (User::factory()->count(500)->create(['notify_prefs' => ['offers' => false]]) as $u) {
+            $order($u);
+        }
+        // ... and one who wants offers.
+        $wants = User::factory()->create();
+        $order($wants);
+
+        $this->assertSame(1, app(Winback::class)->run());
+        $this->assertNotNull($wants->fresh()->winback_sent_at);
     }
 }
