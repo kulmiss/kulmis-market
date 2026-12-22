@@ -67,8 +67,10 @@ class ContestController extends Controller
 
     public function cancel(Contest $contest): JsonResponse
     {
-        abort_if($contest->status !== 'active', 422, 'This contest is already finished.');
-        $contest->update(['status' => 'cancelled']);
+        // Only while still active in the database: prizes paid at the same moment are never overwritten.
+        $changed = Contest::query()->whereKey($contest->id)->where('status', 'active')->update(['status' => 'cancelled']);
+        abort_if($changed === 0, 422, 'This contest is already finished.');
+        $contest->refresh();
         Activity::log('contest.cancelled', $contest);
 
         return response()->json(['data' => $this->present($contest)]);

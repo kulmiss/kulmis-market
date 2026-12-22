@@ -4,6 +4,7 @@ namespace Tests\Feature\Referral;
 
 use App\Badges\ProfitGuard;
 use App\Fraud\FraudGuard;
+use App\Http\Controllers\Admin\ContestController;
 use App\Models\Challenge;
 use App\Models\Contest;
 use App\Models\Reward;
@@ -13,6 +14,7 @@ use App\Rewards\Contests;
 use App\Rewards\Rewards;
 use App\Support\Settings;
 use Illuminate\Support\Carbon;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /** Referral contests (fixed prizes, paid after the check) and team challenges. */
 class ContestsChallengesTest extends ReferralTestCase
@@ -99,6 +101,22 @@ class ContestsChallengesTest extends ReferralTestCase
 
         $this->actingAsAdmin('support');
         $this->getJson('/api/v1/admin/contests')->assertForbidden();
+    }
+
+    public function test_cancel_never_overwrites_a_contest_paid_at_the_same_moment(): void
+    {
+        $c = Contest::query()->create(['name' => 'Done', 'rule' => 'new_paying_members', 'starts_at' => now()->subDays(40),
+            'ends_at' => now()->subDays(30), 'prizes' => [100_000], 'status' => 'active']);
+        $stale = Contest::query()->findOrFail($c->id); // the admin's cancel read it while it was still active
+        $c->forceFill(['status' => 'paid', 'paid_at' => now()])->save(); // the daily job pays the prizes
+
+        try {
+            app(ContestController::class)->cancel($stale);
+            $this->fail('A paid contest was cancelled.');
+        } catch (HttpException $e) {
+            $this->assertSame(422, $e->getStatusCode());
+        }
+        $this->assertSame('paid', $c->fresh()->status);
     }
 
     public function test_team_challenge_paid_after_the_month_within_the_cap(): void
