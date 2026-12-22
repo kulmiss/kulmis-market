@@ -116,6 +116,19 @@ class PaidAccessTest extends ReferralTestCase
         $this->assertNotNull($a);
     }
 
+    public function test_money_already_refunded_is_not_counted_again_as_unused_days(): void
+    {
+        $u = $this->paidMember();
+        $payment = \App\Models\Payment::query()->where('user_id', $u->id)->latest('id')->firstOrFail();
+        $before = app(PaidAccess::class)->people('membership')[0]['unused'];
+        // Staff gave half of the month's money back; the member keeps the month.
+        app(\App\Payments\PaymentService::class)->refund($payment, intdiv($payment->amount, 2), 'Half back');
+        $this->assertTrue(Members::isActive($u->fresh()));
+
+        $after = app(PaidAccess::class)->people('membership')[0]['unused'];
+        $this->assertEqualsWithDelta(intdiv($before, 2), $after, 2, 'only what is still paid counts');
+    }
+
     public function test_end_access_now_only_while_off_and_adds_the_unused_days_to_the_wallet(): void
     {
         $u = $this->paidMember();
