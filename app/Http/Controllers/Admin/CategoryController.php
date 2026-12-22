@@ -5,9 +5,9 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Support\Activity;
+use App\Support\Slug;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class CategoryController extends Controller
@@ -44,7 +44,9 @@ class CategoryController extends Controller
             'position' => ['nullable', 'integer', 'min:0'],
             'is_active' => ['boolean'],
         ]);
-        $data['slug'] ??= Str::slug($data['name']);
+        // A name used before (or in Amharic) still gets its own address, never a crash on a duplicate.
+        $data['slug'] ??= $category?->slug ?? Slug::unique(Slug::from($data['name'], 'category'),
+            fn (string $s) => Category::query()->where('slug', $s)->exists());
 
         return $data;
     }
