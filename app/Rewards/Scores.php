@@ -3,6 +3,8 @@
 namespace App\Rewards;
 
 use App\Models\Commission;
+use App\Models\MembershipPurchase;
+use App\Models\Payment;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -46,7 +48,13 @@ final class Scores
     /** Real membership money paid in the period (the base for prize budgets). */
     public static function membershipMoney(Carbon $from, Carbon $to): int
     {
-        return (int) DB::table('membership_purchases')->where('status', 'paid')->where('is_demo', false)
-            ->where('paid_at', '>=', $from)->where('paid_at', '<', $to)->sum(DB::raw('amount - wallet_used'));
+        $paid = DB::table('membership_purchases')->where('status', 'paid')->where('is_demo', false)
+            ->where('paid_at', '>=', $from)->where('paid_at', '<', $to);
+        // Money given back (partial refunds) did not stay paid. Wallet and gift-card money is not new money anyway.
+        $refunded = DB::table('payments')->where('payable_type', (new MembershipPurchase)->getMorphClass())
+            ->whereIn('payable_id', (clone $paid)->select('id'))
+            ->whereNotIn('provider', [Payment::WALLET, Payment::GIFT_CARD])->sum('refunded_amount');
+
+        return max(0, (int) (clone $paid)->sum(DB::raw('amount - wallet_used')) - (int) $refunded);
     }
 }

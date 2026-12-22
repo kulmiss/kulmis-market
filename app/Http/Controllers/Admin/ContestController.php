@@ -67,8 +67,10 @@ class ContestController extends Controller
 
     public function cancel(Contest $contest): JsonResponse
     {
-        abort_if($contest->status !== 'active', 422, 'This contest is already finished.');
-        $contest->update(['status' => 'cancelled']);
+        // Only while still active in the database: prizes paid at the same moment are never overwritten.
+        $changed = Contest::query()->whereKey($contest->id)->where('status', 'active')->update(['status' => 'cancelled']);
+        abort_if($changed === 0, 422, 'This contest is already finished.');
+        $contest->refresh();
         Activity::log('contest.cancelled', $contest);
 
         return response()->json(['data' => $this->present($contest)]);
@@ -99,7 +101,7 @@ class ContestController extends Controller
         return $request->validate([
             'name' => ['required', 'string', 'max:120'], 'description' => ['nullable', 'string', 'max:500'],
             'rule' => ['required', Rule::in(array_keys(Contest::RULES))],
-            'starts_at' => ['required', 'date'], 'ends_at' => ['required', 'date', 'after:starts_at'],
+            'starts_at' => ['bail', 'required', 'string', 'date'], 'ends_at' => ['bail', 'required', 'string', 'date', 'after:starts_at'],
             'prizes' => ['required', 'array', 'min:1', 'max:10'], 'prizes.*' => ['integer', 'min:0', 'max:100000000'],
             'min_score' => ['nullable', 'integer', 'min:1', 'max:100000'],
         ]) + ['min_score' => 1];

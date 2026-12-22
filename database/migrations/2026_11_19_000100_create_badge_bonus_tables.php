@@ -74,6 +74,7 @@ return new class extends Migration
     {
         Schema::table('membership_purchases', function (Blueprint $table) {
             $table->dropIndex(['status', 'period_end']);
+            $table->index('user_id'); // MySQL: the user_id foreign key needs an index of its own again
             $table->dropIndex(['user_id', 'paid_at']);
         });
         Schema::dropIfExists('badge_bonuses');

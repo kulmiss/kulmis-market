@@ -239,6 +239,40 @@ class PaymentsTest extends TestCase
             ->assertOk()->assertJsonCount(0, 'data.methods');
     }
 
+    public function test_two_staff_approving_and_rejecting_the_same_receipt_at_once(): void
+    {
+        // Two staff open the same receipt; each page holds its own copy of the payment.
+        $order = $this->order();
+        $svc = app(PaymentService::class);
+        $mine = $svc->submitProof($order, Payment::TELEBIRR, UploadedFile::fake()->image('r.jpg'), 'TB1', null);
+        $theirs = Payment::query()->findOrFail($mine->id);
+        $admin = User::factory()->superAdmin()->create();
+
+        $svc->approveProof($mine, $admin->id);
+        try {
+            $svc->rejectProof($theirs, $admin->id, 'Blurry');
+            $this->fail('a paid receipt cannot be rejected afterwards');
+        } catch (\InvalidArgumentException) {
+            $this->addToAssertionCount(1);
+        }
+        $this->assertSame(Payment::PAID, $mine->fresh()->status, 'still paid, not "rejected"');
+        $this->assertNull($mine->fresh()->reject_reason);
+
+        // The other way round: rejected first, then a stale "approve" must not pay it.
+        $order2 = $this->order();
+        $a = $svc->submitProof($order2, Payment::BANK, UploadedFile::fake()->image('r.jpg'), 'B2', null);
+        $b = Payment::query()->findOrFail($a->id);
+        $svc->rejectProof($a, $admin->id, 'Wrong amount');
+        try {
+            $svc->approveProof($b, $admin->id);
+            $this->fail('a rejected receipt cannot be approved by a stale page');
+        } catch (\InvalidArgumentException) {
+            $this->addToAssertionCount(1);
+        }
+        $this->assertSame(Payment::REJECTED, $a->fresh()->status);
+        $this->assertSame(Order::PENDING_PAYMENT, $order2->fresh()->status, 'no value given');
+    }
+
     public function test_only_one_receipt_can_wait_for_review(): void
     {
         $order = $this->order();

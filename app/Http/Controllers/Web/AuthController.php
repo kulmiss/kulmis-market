@@ -11,6 +11,7 @@ use App\Security\LoginGuard;
 use App\Security\PasswordPolicy;
 use App\Security\TwoFactor;
 use App\Support\Activity;
+use App\Support\Input;
 use App\Support\Phone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -94,8 +95,8 @@ class AuthController extends Controller
 
     public function register(Request $request): RedirectResponse
     {
-        $request->merge(['phone' => Phone::normalize($request->input('phone')) ?? $request->input('phone'),
-            'email' => $request->input('email') ? mb_strtolower(trim((string) $request->input('email'))) : null]);
+        $request->merge(['phone' => Input::phone($request),
+            'email' => Input::email($request)]);
         $data = $request->validate([
             'first_name' => ['required', 'string', 'max:80'], 'last_name' => ['required', 'string', 'max:80'],
             'phone' => ['required', fn ($a, $v, $fail) => Phone::isValid($v) ?: $fail('Enter a valid Ethiopian mobile number.'), Rule::unique('users', 'phone')],

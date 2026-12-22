@@ -1,0 +1,1 @@
+import{t as e}from"./promotions-page-BFg7xcdr.js";var t=e;export{t as component};

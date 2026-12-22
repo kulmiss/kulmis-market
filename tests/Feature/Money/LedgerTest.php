@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Money;
 
+use App\Demo\Demo;
 use App\Ledger\Account;
 use App\Ledger\InsufficientFunds;
 use App\Ledger\JournalEntry;
@@ -10,6 +11,7 @@ use App\Ledger\LedgerException;
 use App\Ledger\Wallet;
 use App\Models\ActivityLog;
 use App\Models\User;
+use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -145,5 +147,23 @@ class LedgerTest extends TestCase
         $this->getJson('/api/v1/admin/ledger/accounts')->assertForbidden();
         $this->actingAsAdmin('finance');
         $this->getJson('/api/v1/admin/ledger/accounts')->assertOk();
+    }
+
+    public function test_shop_account_balances_in_one_query_real_and_demo_apart(): void
+    {
+        $ledger = app(Ledger::class);
+        $ledger->post('manual.adjustment', [[Account::ADJUSTMENTS, 70_000], [Account::CASH, -70_000]], reason: 'real');
+        Demo::capture(fn () => $ledger->post('manual.adjustment', [[Account::ADJUSTMENTS, 5_000], [Account::CASH, -5_000]], reason: 'demo'));
+        Settings::set('demo.show', true);
+        $this->actingAsAdmin('finance');
+
+        \DB::enableQueryLog();
+        $rows = collect($this->getJson('/api/v1/admin/ledger/accounts')->assertOk()->json('data'))->keyBy('code');
+        $sums = collect(\DB::getQueryLog())->filter(fn ($q) => str_contains($q['query'], 'from "ledger_postings"') || str_contains($q['query'], 'from `ledger_postings`'))->count();
+        $this->assertSame(1, $sums, 'one query for all accounts, not two per account');
+        $this->assertSame(70_000, $rows[Account::ADJUSTMENTS]['balance']);
+        $this->assertSame(5_000, $rows[Account::ADJUSTMENTS]['demo_balance']);
+        $this->assertSame(-70_000, $rows[Account::CASH]['balance']);
+        $this->assertSame(0, $rows->first(fn ($r) => ! in_array($r['code'], [Account::ADJUSTMENTS, Account::CASH], true))['balance'] ?? 0);
     }
 }

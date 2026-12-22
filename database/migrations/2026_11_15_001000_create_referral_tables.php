@@ -56,8 +56,13 @@ return new class extends Migration
             $t->dropColumn('referral_code');
         });
         Schema::table('users', function (Blueprint $t) {
+            // Foreign key first (MySQL uses the index below for it), indexes before their
+            // columns (SQLite cannot drop a column that still has an index).
+            $t->dropForeign(['referrer_id']);
             $t->dropIndex(['referrer_id', 'created_at']);
-            $t->dropConstrainedForeignId('referrer_id');
+            $t->dropColumn('referrer_id');
+            $t->dropUnique(['referral_code']);
+            $t->dropIndex(['signup_device_hash']);
             $t->dropColumn(['referral_code', 'referral_code_changed_at', 'referred_at', 'signup_device_hash']);
         });
     }

@@ -16,6 +16,7 @@ use App\Referral\Engagement;
 use App\Support\Activity;
 use App\Support\Features;
 use App\Support\Money;
+use App\Support\Period;
 use App\Support\Settings;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
@@ -253,7 +254,7 @@ class BadgeEngine
     {
         $m = Membership::query()->where('user_id', $user->id)->first();
 
-        return $m && $m->isActive() && $m->continuous_since ? (int) floor($m->continuous_since->diffInMonths(now())) : 0;
+        return $m && $m->isActive() && $m->continuous_since ? Period::fullMonthsBetween($m->continuous_since, now()) : 0;
     }
 
     private function linkSales(User $user): int

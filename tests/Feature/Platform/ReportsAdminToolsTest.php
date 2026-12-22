@@ -86,6 +86,29 @@ class ReportsAdminToolsTest extends ReferralTestCase
         $this->assertSame([240_050, 'draft'], [$new->price, $new->status]);
     }
 
+    public function test_product_csv_import_edge_cases(): void
+    {
+        $this->actingAsAdmin();
+        $import = fn (string $csv, bool $apply = false) => $this->post('/api/v1/admin/products-import',
+            ['file' => UploadedFile::fake()->createWithContent('p.csv', $csv), 'apply' => $apply ? 1 : 0], ['Accept' => 'application/json']);
+
+        // Two new rows with the same link name: shown as a mistake, never a crash on saving.
+        $r = $import("name,slug,price\nBasket A,same-link,1000\nBasket B,same-link,1200\n", true)->assertOk()->json('data');
+        $this->assertFalse($r['applied']);
+        $this->assertNotEmpty($r['rows'][1]['errors']);
+        $this->assertSame(0, Product::query()->where('slug', 'same-link')->count());
+
+        // The file we export comes back unchanged: names that start with - = + @ are protected
+        // against spreadsheet formulas with a ' on export, and that mark is taken off on import.
+        $p = Product::factory()->create(['name' => '-Special- mesob', 'short_description' => '=not a formula', 'price' => 150_000]);
+        $export = $this->get('/api/v1/admin/products-export.csv')->assertOk()->streamedContent();
+        $this->assertStringContainsString("'-Special- mesob", $export);
+        $r = $import($export)->assertOk()->json('data');
+        $row = collect($r['rows'])->firstWhere('name', '-Special- mesob');
+        $this->assertNotNull($row, 'the name comes back without the mark');
+        $this->assertSame('same', $row['action'], 'nothing changed');
+    }
+
     public function test_low_stock_alert_once_when_an_order_crosses_the_line(): void
     {
         Bus::fake([SendCustomerMessage::class]);

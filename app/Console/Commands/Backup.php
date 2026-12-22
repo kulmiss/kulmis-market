@@ -48,7 +48,8 @@ class Backup extends Command
             File::deleteDirectory($work);
         }
 
-        $cutoff = now()->subDays((int) $this->option('keep'))->getTimestamp();
+        // File times come from the system clock, so compare with the system clock too.
+        $cutoff = time() - (int) $this->option('keep') * 86_400;
         foreach (File::glob($dir.'/kulmis-*.enc') as $f) {
             if (filemtime($f) < $cutoff) {
                 File::delete($f);

@@ -13,6 +13,7 @@ use App\Models\Tag;
 use App\Pricing\ProfitCheck;
 use App\Support\Activity;
 use App\Support\Settings;
+use App\Support\Slug;
 use App\Support\TableQuery;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -232,7 +233,7 @@ class ProductController extends Controller
             'variants.*.stock' => ['nullable', 'integer', 'min:0'],
             'variants.*.is_active' => ['boolean'],
         ]);
-        $data['slug'] = $data['slug'] ?? Str::slug($data['name']).'-'.Str::lower(Str::random(4));
+        $data['slug'] = $data['slug'] ?? Slug::from($data['name'], 'product').'-'.Str::lower(Str::random(4));
         $data['kind'] ??= Product::PHYSICAL;
         if ($data['kind'] === Product::DIGITAL) {
             // Nothing to keep in stock or to ship.
@@ -261,7 +262,7 @@ class ProductController extends Controller
             /** @var list<string> $tags */
             $tags = $data['tags'] ?? [];
             $ids = collect($tags)->map(fn ($name) => Tag::query()->firstOrCreate(
-                ['slug' => Str::slug($name)], ['name' => $name])->id);
+                ['slug' => Slug::from($name, 'tag')], ['name' => $name])->id);
             $product->tags()->sync($ids);
         }
         if (array_key_exists('variants', $data)) {

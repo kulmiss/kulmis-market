@@ -153,7 +153,9 @@ final class PaidAccess
             }
             $length = max(1, $p->period_end->getTimestamp() - $p->period_start->getTimestamp());
             $left = $p->period_end->getTimestamp() - max($now->getTimestamp(), $p->period_start->getTimestamp());
-            $total += intdiv($p->amount * max(0, min($left, $length)), $length);
+            // Money already given back (a partial refund) is not paid any more: count only what is still paid.
+            $stillPaid = max(0, $p->amount - (int) $p->payments()->sum('refunded_amount'));
+            $total += intdiv($stillPaid * max(0, min($left, $length)), $length);
         }
 
         return $total;

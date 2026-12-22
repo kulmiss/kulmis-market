@@ -7,6 +7,7 @@ use App\Jobs\SendCustomerMessage;
 use App\Ledger\Account;
 use App\Ledger\Ledger;
 use App\Ledger\Wallet;
+use App\Member\MemberDashboard;
 use App\Membership\MembershipService;
 use App\Models\Membership;
 use App\Models\MembershipPurchase;
@@ -17,6 +18,7 @@ use App\Support\Features;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
@@ -99,7 +101,9 @@ class MembershipTest extends TestCase
         $this->travel(25)->days();
         $this->payMonth($user);
         $m = $this->membership($user);
-        $this->assertTrue($m->current_period_end->eq($firstEnd->copy()->addMonthNoOverflow()));
+        // Two paid months from the start day (31 Jan → 31 Mar, not 28 Mar), at least one month after the first end.
+        $this->assertTrue($m->current_period_end->eq($since->copy()->addMonthsNoOverflow(2)));
+        $this->assertTrue($m->current_period_end->gte($firstEnd->copy()->addMonthNoOverflow()));
         $this->assertTrue($m->continuous_since->eq($since));
         $this->assertSame(2, $m->periods_paid);
     }
@@ -109,7 +113,7 @@ class MembershipTest extends TestCase
         $user = User::factory()->create();
         $this->payMonth($user);
         $since = $this->membership($user)->continuous_since;
-        $this->travel(32)->days(); // past period end, inside 3-day grace
+        $this->travelTo($this->membership($user)->current_period_end->copy()->addHours(12)); // past the end, inside the grace days
         app(MembershipService::class)->sweep();
         $this->assertSame('grace', $this->membership($user)->status);
         $this->assertTrue($user->fresh()->isActiveMember(), 'benefits continue in grace');
@@ -158,6 +162,26 @@ class MembershipTest extends TestCase
         Bus::assertDispatched(SendCustomerMessage::class, fn ($j) => str_contains($j->message->body, 'has ended'));
     }
 
+    public function test_paying_on_the_31st_keeps_the_31st_on_every_renewal(): void
+    {
+        $tz = config('app.timezone');
+        $this->travelTo(Carbon::parse('2027-01-31 10:00', $tz));
+        $user = User::factory()->create();
+        $this->payMonth($user);
+        $this->assertSame('2027-02-28 10:00', $this->membership($user)->current_period_end->timezone($tz)->format('Y-m-d H:i'));
+
+        $this->travelTo(Carbon::parse('2027-02-26 09:00', $tz)); // renews early, on time
+        $this->payMonth($user);
+        // Two paid months from 31 January end on 31 March, not 28 March.
+        $this->assertSame('2027-03-31 10:00', $this->membership($user)->current_period_end->timezone($tz)->format('Y-m-d H:i'));
+
+        $this->travelTo(Carbon::parse('2027-03-30 09:00', $tz));
+        $this->payMonth($user);
+        $this->assertSame('2027-04-30 10:00', $this->membership($user)->current_period_end->timezone($tz)->format('Y-m-d H:i'));
+        $this->payMonth($user); // paying two months ahead
+        $this->assertSame('2027-05-31 10:00', $this->membership($user)->current_period_end->timezone($tz)->format('Y-m-d H:i'));
+    }
+
     public function test_loyalty_reward_after_every_three_continuous_months(): void
     {
         $user = User::factory()->create();
@@ -169,10 +193,31 @@ class MembershipTest extends TestCase
             $this->payMonth($user);
         }
         $this->assertSame(0, $service->grantLoyaltyRewards()); // ~58 days, not yet 3 months
-        $this->travel(35)->days();                               // ~93 days, still inside paid period + grace
+        // Just after the third paid month ends: still inside the grace days. Months are
+        // real calendar months (28-31 days), so go from the end date, not a fixed count.
+        $this->travelTo($this->membership($user)->current_period_end->copy()->addHours(12));
         $this->assertSame(1, $service->grantLoyaltyRewards());
         $this->assertSame(0, $service->grantLoyaltyRewards());   // never twice
         $this->assertSame(30_000, Wallet::for($user)->available());
+    }
+
+    public function test_three_months_in_a_row_count_on_the_day_when_started_on_the_31st(): void
+    {
+        $tz = config('app.timezone');
+        $this->travelTo(Carbon::parse('2027-01-31 10:00', $tz));
+        $user = User::factory()->create();
+        foreach (range(1, 4) as $i) {
+            $this->payMonth($user); // paid ahead until 31 May
+        }
+
+        // 30 April 10:30: three full paid months (31 Jan → 28 Feb → 31 Mar → 30 Apr).
+        $this->travelTo(Carbon::parse('2027-04-30 10:30', $tz));
+        $this->assertSame(3, app(MemberDashboard::class)->membership($user)['streak_months']);
+        $this->assertSame(1, app(MembershipService::class)->grantLoyaltyRewards(), 'reward on the day, not a day late');
+
+        // One hour earlier it is still only two full months.
+        $this->travelTo(Carbon::parse('2027-04-30 09:30', $tz));
+        $this->assertSame(2, app(MemberDashboard::class)->membership($user)['streak_months']);
     }
 
     public function test_loyalty_switch_and_amount_are_editable(): void

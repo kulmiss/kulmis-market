@@ -210,12 +210,17 @@ class CashOuts
 
     public static function nameMatches(User $user, string $accountName): bool
     {
-        $norm = fn (string $s) => array_values(array_filter(preg_split('/[^\p{L}]+/u', mb_strtolower(Str::ascii($s))) ?: []));
-        $tokens = $norm($accountName);
-        $first = $norm($user->first_name)[0] ?? null;
-        $last = $norm($user->last_name)[0] ?? null;
+        // Words of a name, as written (Ge'ez letters stay: Str::ascii() deletes them, so an
+        // Amharic name became empty and never matched) and with accents folded (Abébé = Abebe).
+        $words = fn (string $s, bool $ascii) => array_values(array_filter(preg_split('/[^\p{L}\p{M}]+/u', mb_strtolower($ascii ? Str::ascii($s) : $s)) ?: []));
+        $tokens = array_merge($words($accountName, false), $words($accountName, true));
+        // The first word of the member's first and last name, in either form.
+        $firstWord = fn (string $s) => array_values(array_filter([$words($s, false)[0] ?? null, $words($s, true)[0] ?? null]));
+        $first = $firstWord((string) $user->first_name);
+        $last = $firstWord((string) $user->last_name);
+        $has = fn (array $name) => array_intersect($name, $tokens) !== [];
 
-        return $first !== null && in_array($first, $tokens, true) && ($last === null || in_array($last, $tokens, true));
+        return $first !== [] && $has($first) && ($last === [] || $has($last));
     }
 
     private function notify(PayoutRequest $r, string $template, ?string $reason, string $type): void

@@ -140,5 +140,18 @@ class DataTablesTest extends TestCase
         $this->get('/account/wallet?c_status=paid&bucket=available')->assertOk()->assertSee('Loyalty reward');
         $csv = $this->get('/account/wallet?export=money')->assertOk()->streamedContent();
         $this->assertStringContainsString('Loyalty reward', $csv);
+
+        // Search by the words shown and by the line's note; filter by place; sort by amount (the CSV has the rows only).
+        app(Ledger::class)->post('manual.adjustment', [[Account::ADJUSTMENTS, 12_300], [app(Ledger::class)->userAccount($me, Wallet::PENDING), -12_300]],
+            'test:fix', null, reason: 'Fix for order KM777', description: 'Fix for order KM777');
+        $rows = fn (string $query) => array_slice(array_filter(explode("\n", $this->get('/account/wallet?export=money&'.$query)->assertOk()->streamedContent())), 1);
+        $this->assertCount(2, $rows(''));
+        $this->assertCount(1, $rows('q=loyalty'));
+        $this->assertStringContainsString('Loyalty reward', $rows('q=loyalty')[0]);
+        $this->assertCount(1, $rows('q=KM777'));
+        $this->assertStringContainsString('Fixed by our team', $rows('q=KM777')[0]);
+        $this->assertCount(1, $rows('bucket=pending'));
+        $this->assertStringContainsString('123', $rows('sort=amount')[0]);
+        $this->assertStringContainsString('300', $rows('sort=-amount')[0]);
     }
 }

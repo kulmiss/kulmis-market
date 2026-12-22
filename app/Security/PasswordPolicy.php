@@ -71,8 +71,10 @@ class PasswordPolicy
             }
             $v = mb_strtolower($value);
             $digits = preg_replace('/\D+/', '', $value) ?? '';
-            $phone = preg_replace('/\D+/', '', (string) ($person['phone'] ?? '')) ?? '';
-            $local = mb_strtolower(strstr((string) ($person['email'] ?? ''), '@', true) ?: '');
+            // The other fields are not checked yet here: use them only when they are text.
+            $text = fn (string $k) => is_string($person[$k] ?? null) ? $person[$k] : '';
+            $phone = preg_replace('/\D+/', '', $text('phone')) ?? '';
+            $local = mb_strtolower(strstr($text('email'), '@', true) ?: '');
             $hit = ($phone !== '' && strlen($digits) >= 6 && str_contains($phone, substr($digits, -9)))
                 || ($local !== '' && mb_strlen($local) >= 4 && str_contains($v, $local))
                 || collect([$person['first_name'] ?? null, $person['last_name'] ?? null])

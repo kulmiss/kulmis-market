@@ -17,6 +17,7 @@ use App\Models\UserBadge;
 use App\Referral\TeamView;
 use App\Support\Features;
 use App\Support\Money;
+use App\Support\Period;
 use App\Support\Settings;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
@@ -32,13 +33,15 @@ class MemberDashboard
     /** @return array<string, mixed> */
     public function for(User $user, string $chart = 'daily'): array
     {
-        $referral = Features::enabled('referral') ? app(TeamView::class)->for($user) : null;
+        $wallet = Wallet::for($user)->summary(); // once for the whole page (was 3 times)
+        $referral = Features::enabled('referral') ? app(TeamView::class)->for($user, $wallet) : null;
 
         return [
-            'money' => $this->money($user),
+            'wallet' => $wallet,
+            'money' => $this->money($user, $wallet),
             'chart' => $chart === 'monthly' ? $this->monthly($user) : $this->daily($user),
             'chart_mode' => $chart === 'monthly' ? 'monthly' : 'daily',
-            'by_level' => $this->byLevel($user),
+            'by_level' => $referral ? $referral['earnings_by_level']->all() : $this->byLevel($user), // same sums: no second query
             'by_type' => $this->byType($user),
             'referral' => $referral,
             'newest' => $referral ? $this->newest($user) : [],
@@ -50,10 +53,13 @@ class MemberDashboard
         ];
     }
 
-    /** @return array{earned:int, pending:int, available:int, paid_out:int, requested:int, this_month:int, last_month:int, change:?int} */
-    public function money(User $user): array
+    /**
+     * @param  array{pending:int, available:int, payout:int}|null  $wallet
+     * @return array{earned:int, pending:int, available:int, paid_out:int, requested:int, this_month:int, last_month:int, change:?int}
+     */
+    public function money(User $user, ?array $wallet = null): array
     {
-        $w = Wallet::for($user)->summary();
+        $w = $wallet ?? Wallet::for($user)->summary();
         [$all, $this1, $last] = $this->earnedIn($user, [
             [now()->startOfMonth(), now()],
             [now()->subMonthNoOverflow()->startOfMonth(), now()->subMonthNoOverflow()->endOfMonth()],
@@ -110,10 +116,7 @@ class MemberDashboard
     public function daily(User $user): array
     {
         $from = now()->subDays(29)->startOfDay();
-        $rows = Commission::query()->where('recipient_id', $user->id)->whereIn('status', self::EARNED)->where('created_at', '>=', $from)
-            ->get(['created_at', 'amount', 'reversed_amount'])
-            ->groupBy(fn (Commission $c) => $c->created_at->timezone(config('app.timezone'))->toDateString())
-            ->map(fn ($g) => $g->sum(fn (Commission $c) => $c->amount - $c->reversed_amount));
+        $rows = $this->earnedBy($user, $from, 10); // per shop day: 2027-03-15
         $out = [];
         for ($d = $from->copy(); $d->lte(now()); $d->addDay()) {
             $k = $d->copy()->timezone(config('app.timezone'))->toDateString();
@@ -127,16 +130,27 @@ class MemberDashboard
     public function monthly(User $user): array
     {
         $from = now()->subMonthsNoOverflow(11)->startOfMonth();
-        $rows = Commission::query()->where('recipient_id', $user->id)->whereIn('status', self::EARNED)->where('created_at', '>=', $from)
-            ->get(['created_at', 'amount', 'reversed_amount'])
-            ->groupBy(fn (Commission $c) => $c->created_at->format('Y-m'))
-            ->map(fn ($g) => $g->sum(fn (Commission $c) => $c->amount - $c->reversed_amount));
+        $rows = $this->earnedBy($user, $from, 7); // per month: 2027-03
         $out = [];
         for ($m = $from->copy(); $m->lte(now()); $m->addMonthNoOverflow()) {
             $out[] = ['label' => $m->format('M'), 'value' => (int) ($rows[$m->format('Y-m')] ?? 0)];
         }
 
         return $out;
+    }
+
+    /**
+     * Team earnings since $from, added up by the database per day (10 characters of
+     * the stored time, "2027-03-15") or month (7, "2027-03"). Times are stored in
+     * shop time, so these are shop days and months. Was: every earning loaded.
+     *
+     * @return array<string, int>
+     */
+    private function earnedBy(User $user, Carbon $from, int $chars): array
+    {
+        return Commission::query()->where('recipient_id', $user->id)->whereIn('status', self::EARNED)->where('created_at', '>=', $from)
+            ->toBase()->selectRaw("SUBSTR(created_at, 1, $chars) AS k, SUM(amount - reversed_amount) AS v")->groupBy('k')
+            ->pluck('v', 'k')->map(fn ($v) => (int) $v)->all();
     }
 
     /** @return array<int, int> level => net earned */
@@ -181,7 +195,7 @@ class MemberDashboard
     {
         $m = Membership::query()->where('user_id', $user->id)->first();
         $active = Members::isActive($user);
-        $streak = $active && $m?->continuous_since ? (int) floor($m->continuous_since->diffInMonths(now())) : 0;
+        $streak = $active && $m?->continuous_since ? Period::fullMonthsBetween($m->continuous_since, now()) : 0;
         $every = max(1, Settings::int('loyalty.every_months'));
 
         return [
