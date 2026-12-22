@@ -11,6 +11,8 @@ Branch `pr/100-deep-bug-hunt`, stacked on #116. Full report: [docs/bug-hunt-2026
 | Guessing order numbers | `/pay/{number}` had no rate limit (tracking had one) | ✅ 20 tries a minute |
 | Two staff at once | A receipt reject could overwrite an approved payment | ✅ the payment is locked, then checked |
 | Money | "End access now" could pay back money already refunded | ✅ only money still paid counts |
+| Admin double taps | Closing a signal twice posted two results and could change a locked result; a contest cancel could overwrite a paid contest | ✅ lock and check again |
+| Admin permissions | All 178 admin API routes checked | ✅ all guarded |
 | Odd input | 3,344 page and 1,886 form requests with odd values | ✅ 0 server errors |
 | Dependencies | 64 new advisories in 11 PHP packages (Laravel, Guzzle, Symfony, CommonMark, Carbon, phpdotenv) | ✅ patch/minor updates; `composer audit` clean |
 | Ownership | Member pages and API (addresses, downloads, orders, cart, pay page, signed links) | ✅ all checked, all guarded |

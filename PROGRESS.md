@@ -5,7 +5,7 @@ Updated after every step. Newest round first.
 ## Now
 📍 **Now:** Step 6 of 6 — done; waiting for your one merge
 📊 **Progress:** ▓▓▓▓▓▓▓▓▓▓ 100% done / 0% left
-✅ **Just finished:** 14 bugs fixed with tests; report in `docs/bug-hunt-2026-12-22.md`
+✅ **Just finished:** 17 bugs fixed with tests (3 more in the evening pass); report in `docs/bug-hunt-2026-12-22.md`
 ⏭️ **Next:** your next request
 ⚠️ **Waiting for you:** merge only the top PR (Round 13) with **Create a merge commit** · cash-out names in two scripts? · gift bonus OK? · alert on failed jobs? (QUESTIONS F)
 ⏱️ **Time left (estimate):** none for Round 13
@@ -17,6 +17,7 @@ Updated after every step. Newest round first.
 - [x] 4. Fix 14 bugs one by one, each with a test that failed first
 - [x] 5. Run everything: 671 tests on SQLite + MySQL, Pint, Larastan, sweeps again
 - [x] 6. Final review of the whole diff (found and fixed one change in behaviour of my own), report, top PR
+- [x] 7. Evening pass: safety scan, admin app checks, bugs 15–17 (signal close, contest cancel, prize budgets)
 
 ## Round 12 — bug hunt + speed (one PR on top of #106)
 - [x] 1. Know the project + baseline (625 tests, 2 failing on 1 Dec; speed on a big copy)
