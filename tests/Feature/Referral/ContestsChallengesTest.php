@@ -119,6 +119,18 @@ class ContestsChallengesTest extends ReferralTestCase
         $this->assertSame('paid', $c->fresh()->status);
     }
 
+    public function test_the_prize_budget_counts_only_membership_money_that_stayed_paid(): void
+    {
+        $c = Contest::query()->create(['name' => 'Budget', 'rule' => 'new_paying_members', 'starts_at' => now()->subDay(),
+            'ends_at' => now()->addDays(10), 'prizes' => [100_000], 'status' => 'active']);
+        $payment = $this->payMembership($this->member(null, 'A'));
+        $full = app(Contests::class)->cap($c);
+        $this->assertGreaterThan(0, $full);
+
+        app(PaymentService::class)->refund($payment, intdiv($payment->amount, 2), 'Half back');
+        $this->assertSame(intdiv($full, 2), app(Contests::class)->cap($c), 'half the money was given back');
+    }
+
     public function test_team_challenge_paid_after_the_month_within_the_cap(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-10-05 10:00', 'Africa/Addis_Ababa'));

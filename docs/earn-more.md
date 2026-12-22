@@ -14,7 +14,8 @@ description, and every number is in Admin → Settings. Decisions: QUESTIONS.md
 - **ProfitGuard** counts every payout switch in the worst case and refuses
   settings that would pay out more than 35% of a membership. Worst case with
   the defaults: 25.34% (you keep 3,733 of 5,000 ETB). A running contest adds
-  up to 2% (`contest.budget`), challenges up to 2% (`challenge.budget`).
+  up to 2% (`contest.budget`), challenges up to 2% (`challenge.budget`), of the
+  membership money that stayed paid (partial refunds are taken off).
 - The random-teams simulation (`BonusProfitSimulationTest`) runs with every
   payout on and checks that the shop keeps at least 75% of membership money.
 - The product-order simulation (`ProductProfitSimulationTest`, 3 × 90 random
