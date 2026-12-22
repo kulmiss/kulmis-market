@@ -59,10 +59,10 @@ class PriceCalculator
         // Stock is checked for all lines of the same item together (two lines of 1 with 1 left must not both pass).
         $wantedOf = [];
         foreach ($items as [$product, $variant, $qty]) {
-            $wantedOf[$product->id.':'.($variant?->id ?? 0)] = ($wantedOf[$product->id.':'.($variant?->id ?? 0)] ?? 0) + $qty;
+            $wantedOf[$product->id.':'.($variant->id ?? 0)] = ($wantedOf[$product->id.':'.($variant->id ?? 0)] ?? 0) + $qty;
         }
         foreach ($items as [$product, $variant, $qty]) {
-            $this->assertPurchasable($product, $variant, $qty, $member, $checkStock, $wantedOf[$product->id.':'.($variant?->id ?? 0)]);
+            $this->assertPurchasable($product, $variant, $qty, $member, $checkStock, $wantedOf[$product->id.':'.($variant->id ?? 0)]);
             $regular = $this->unitListPrice($product, $variant);
             $list = $regular;
             $saleId = null;

@@ -45,8 +45,9 @@ class CategoryController extends Controller
             'is_active' => ['boolean'],
         ]);
         // A name used before (or in Amharic) still gets its own address, never a crash on a duplicate.
-        $data['slug'] ??= $category?->slug ?? Slug::unique(Slug::from($data['name'], 'category'),
-            fn (string $s) => Category::query()->where('slug', $s)->exists());
+        // An empty link box makes the link from the name, as before (the category itself doesn't count as taken).
+        $data['slug'] ??= Slug::unique(Slug::from($data['name'], 'category'),
+            fn (string $s) => Category::query()->where('slug', $s)->when($category, fn ($q, $c) => $q->whereKeyNot($c->id))->exists());
 
         return $data;
     }

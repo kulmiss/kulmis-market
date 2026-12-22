@@ -23,6 +23,15 @@ class AmharicNamesTest extends TestCase
         $this->assertCount(4, $slugs->unique(), 'every category has its own address');
         $this->assertFalse($slugs->contains(''), 'no empty address');
         $this->get('/shop?category='.Category::query()->where('name', 'ሸክላ')->value('slug'))->assertOk();
+
+        // Saving with the link box left as it is keeps the link; emptying it makes a new one from the name (as before).
+        $c = Category::query()->where('slug', 'baskets')->firstOrFail();
+        $this->putJson("/api/v1/admin/categories/{$c->id}", ['name' => 'Baskets', 'slug' => 'baskets'])->assertOk();
+        $this->assertSame('baskets', $c->fresh()->slug);
+        $this->putJson("/api/v1/admin/categories/{$c->id}", ['name' => 'Woven baskets'])->assertOk();
+        $this->assertSame('woven-baskets', $c->fresh()->slug);
+        $this->putJson("/api/v1/admin/categories/{$c->id}", ['name' => 'Woven baskets'])->assertOk();
+        $this->assertSame('woven-baskets', $c->fresh()->slug, 'its own link does not count as taken');
     }
 
     public function test_amharic_tags_stay_apart(): void
