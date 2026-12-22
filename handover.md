@@ -197,6 +197,13 @@ New tools for later rounds:
 - `tests/Feature/Platform/MigrationsTest.php` rolls back every migration and runs them again (SQLite here, MySQL in CI).
 - `App\Support\Input` (read text before validation), `App\Support\Period` (paid months and month counting), `admin/src/lib/shop-time.ts` (Addis Ababa dates in the admin, whatever the computer's time zone).
 
+## Round 13 (deep bug hunt)
+| Branch | What |
+|--------|------|
+| `pr/100-deep-bug-hunt` | One PR on top of #116. 14 bugs: double taps (checkout 500, double cart lines, overselling), receipt approve/reject race, Amharic names (cash-out accounts, categories, tags), page-cache write errors, /pay rate limit, scheduler "failed" noise, CSV import, "End access now" paying refunded money twice, win-back starvation. Report: `docs/bug-hunt-2026-12-22.md` |
+
+New helper: `App\Support\Slug` (link names for any language; Amharic names get a short code). Local test tools (race and sweep scripts) are described in the report.
+
 ## Key decisions
 All decisions are in [QUESTIONS.md](QUESTIONS.md). The important ones:
 - Money is integer santim and double-entry. Balances are never stored.

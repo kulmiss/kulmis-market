@@ -196,6 +196,10 @@ change any of them.
 | 187 | Monthly money jobs (badge bonus, top referrers) | Still on the 1st; if that run is missed (server down or being updated), they try again each day until the 7th. A month is never paid twice. | Decided (recommended) |
 | 188 | The guide's story late in the month | `km:story` warns from about the 21st (Abdi would get the 300 ETB loyalty reward before day 35); the guide says to start on the 1st–20th or switch off Loyalty reward. The story itself is unchanged. | Decided (recommended) |
 | 189 | Firefox and the admin's security policy | The admin's policy also names the shop's own address for styles, pictures and fonts (needed by Firefox for the Home page preview). Scripts stay "own site only". zod (form checks) runs in its no-eval mode. | Decided (recommended) |
+| 190 | A category's link box emptied and saved | A new link is made from the name, as before; if that link is taken, -2, -3 … is added (before: an error page). | Decided (recommended) |
+| 191 | Amharic names in links | Categories, tags and products named only in Amharic get a link like `category-1a2b3c4d` (a short code from the name). Latin names get the same links as before. | Decided (recommended) |
+| 192 | Win-back offers | Still at most 500 a day; people who said no to offers are skipped and no longer block the others. | Decided (recommended) |
+
 
 ## Still open: needs you
 | # | What | Why |
@@ -205,3 +209,5 @@ change any of them.
 | D | **Telegram bot + private channel** | Signals access. |
 | E | **Look & feel** | Logo A (smiling mesob) is in, in the member-area green. The shop is white and green; tell me what to change. |
 | F | **Alert when a background job fails?** | Today a failed job only shows on Admin → Status. I can add a message to the Super Admin (in the app and by email, at most once an hour) when a job fails. It is a new feature, so it waits for your yes. |
+| G | **Cash-out names in two scripts?** | An account name in Latin letters does not match a member whose name is saved in Amharic (and the other way round). Fixing it needs a transliteration table. |
+| H | **Gift memberships and the first-payment bonus** | Today the giver gets the first-payment bonus when the receiver starts the gift (the code says this is on purpose). Keep it? |

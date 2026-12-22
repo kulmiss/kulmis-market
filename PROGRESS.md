@@ -3,12 +3,20 @@
 Updated after every step. Newest round first.
 
 ## Now
-📍 **Now:** Step 7 of 7 — done; waiting for your one merge
+📍 **Now:** Step 6 of 6 — done; waiting for your one merge
 📊 **Progress:** ▓▓▓▓▓▓▓▓▓▓ 100% done / 0% left
-✅ **Just finished:** top PR #116 open, CI green; report in `docs/bug-hunt-performance-2026-12-02.md`
+✅ **Just finished:** 14 bugs fixed with tests; report in `docs/bug-hunt-2026-12-22.md`
 ⏭️ **Next:** your next request
-⚠️ **Waiting for you:** merge only #116 with **Create a merge commit** · stack on #106 OK? · alert on failed background jobs? (QUESTIONS F)
-⏱️ **Time left (estimate):** none for Round 12
+⚠️ **Waiting for you:** merge only the top PR (Round 13) with **Create a merge commit** · cash-out names in two scripts? · gift bonus OK? · alert on failed jobs? (QUESTIONS F)
+⏱️ **Time left (estimate):** none for Round 13
+
+## Round 13 — deep bug hunt (one PR on top of #116)
+- [x] 1. Read the project; rebuild tools and the local copy; baseline (652 tests)
+- [x] 2. Automatic checks: page sweep, form sweep, double-tap tests on MySQL, every link, background jobs
+- [x] 3. Read the code for wrong results (least-tested parts first)
+- [x] 4. Fix 14 bugs one by one, each with a test that failed first
+- [x] 5. Run everything: 671 tests on SQLite + MySQL, Pint, Larastan, sweeps again
+- [x] 6. Final review of the whole diff (found and fixed one change in behaviour of my own), report, top PR
 
 ## Round 12 — bug hunt + speed (one PR on top of #106)
 - [x] 1. Know the project + baseline (625 tests, 2 failing on 1 Dec; speed on a big copy)

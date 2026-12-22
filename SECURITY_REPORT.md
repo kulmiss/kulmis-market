@@ -1,6 +1,18 @@
 # Kulmis Market — security and quality review
 
-_Newest review first: Round 12, Round 11, Round 7, Round 5, Round 3, then round 1 (before the first merge)._
+_Newest review first: Round 13, Round 12, Round 11, Round 7, Round 5, Round 3, then round 1 (before the first merge)._
+
+## Round 13 — deep bug hunt (22 Dec 2026)
+
+Branch `pr/100-deep-bug-hunt`, stacked on #116. Full report: [docs/bug-hunt-2026-12-22.md](docs/bug-hunt-2026-12-22.md).
+
+| Area | Found | Fixed? |
+|---|---|---|
+| Guessing order numbers | `/pay/{number}` had no rate limit (tracking had one) | ✅ 20 tries a minute |
+| Two staff at once | A receipt reject could overwrite an approved payment | ✅ the payment is locked, then checked |
+| Money | "End access now" could pay back money already refunded | ✅ only money still paid counts |
+| Odd input | 3,344 page and 1,886 form requests with odd values | ✅ 0 server errors |
+| Ownership | Member pages and API (addresses, downloads, orders, cart, pay page, signed links) | ✅ all checked, all guarded |
 
 ## Round 12 — bug hunt + speed (2 Dec 2026)
 
