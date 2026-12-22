@@ -35,7 +35,7 @@ Route::get('/membership/gift', [GiftController::class, 'form'])->name('membershi
 Route::get('/p/{slug}', [S::class, 'page'])->where('slug', '[a-z0-9-]+')->name('page');
 Route::get('/cart', [S::class, 'cart'])->name('cart');
 Route::get('/checkout', [S::class, 'checkout'])->name('checkout');
-Route::get('/pay/{number}', [S::class, 'pay'])->name('pay');
+Route::get('/pay/{number}', [S::class, 'pay'])->middleware('throttle:20,1')->name('pay'); // number + phone: limit guesses, like tracking
 Route::get('/track', [S::class, 'track'])->name('track');
 Route::get('/sitemap.xml', [S::class, 'sitemap'])->name('sitemap');
 Route::get('/robots.txt', [S::class, 'robots'])->name('robots');
