@@ -60,7 +60,7 @@ Code: `App\Rewards\*` (rewards, contests, challenges, scores),
 | Paid add-ons | `shop.addons` | `referral.rate.addons.l1..l3` | Seats = stock, own team-earning rates |
 | Pre-orders | `shop.preorders` | per product | Share paid now, the rest before shipping; team earnings only at the end |
 | Custom orders | `shop.custom_orders` | `custom.deposit_bps`, `custom.quote_days` | Request → price → deposit → rest |
-| Win-back offers | `shop.winback` | `winback.days`, `winback.percent_bps` | Once per person, one-use code |
+| Win-back offers | `shop.winback` | `winback.days`, `winback.percent_bps` | Once per person, one-use code; at most 500 a day (people who said no to offers are skipped) |
 | Wishlist, back-in-stock, buy again, saved addresses, reviews | `shop.*` | — | — |
 | Reports, bulk edit, CSV import, low-stock alerts | — | — | Admin → Reports / Products |
 
