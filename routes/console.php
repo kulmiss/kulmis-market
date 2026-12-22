@@ -61,7 +61,10 @@ if (config('shop.backup_key')) {
     Schedule::command('km:backup')->dailyAt('02:17')->withoutOverlapping();
 }
 Schedule::call(fn () => app(HomePublisher::class)->publishDue())->everyMinute()->name('home:publish-due')->withoutOverlapping();
-Schedule::call(fn () => app(FlashSales::class)->tick())->everyMinute()->name('flash-sales:tick')->withoutOverlapping();
+// tick() says whether anything changed; a scheduled function returning false counts as failed.
+Schedule::call(function () {
+    app(FlashSales::class)->tick();
+})->everyMinute()->name('flash-sales:tick')->withoutOverlapping();
 Schedule::call(fn () => app(CartReminders::class)->run())->hourly()->name('carts:remind')->withoutOverlapping();
 Schedule::call(fn () => Inbox::prune())->dailyAt('03:37')->name('notifications:prune');
 

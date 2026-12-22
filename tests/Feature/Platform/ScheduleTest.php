@@ -4,12 +4,15 @@ namespace Tests\Feature\Platform;
 
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 /** What the scheduler runs, and when (shop time, Africa/Addis_Ababa). */
 class ScheduleTest extends TestCase
 {
+    use RefreshDatabase;
+
     /** @return list<string> */
     private function dueAt(string $when): array
     {
@@ -41,5 +44,17 @@ class ScheduleTest extends TestCase
         $this->assertTrue($this->runs($this->dueAt('2027-03-05 02:17'), 'km:backup') || ! config('shop.backup_key'), 'backup at 02:17 Addis time');
         $this->assertTrue($this->runs($this->dueAt('2027-03-05 05:23'), 'contests:settle'));
         $this->assertTrue($this->runs($this->dueAt('2027-03-05 10:00'), 'memberships:sweep'), 'hourly');
+    }
+
+    public function test_every_minute_jobs_do_not_report_a_failure_when_there_is_nothing_to_do(): void
+    {
+        // A scheduled function that returns false counts as "failed" (logged as an error
+        // every minute). Nothing to do is not a failure.
+        foreach (app(Schedule::class)->events() as $e) {
+            if ($e->command === null && in_array($e->description, ['flash-sales:tick', 'home:publish-due', 'heartbeat', 'page-cache-refresh', 'carts:remind', 'notifications:prune', 'contests:settle', 'shop:winback'], true)) {
+                $e->run($this->app);
+                $this->assertSame(0, $e->exitCode, $e->description.' reported a failure');
+            }
+        }
     }
 }
