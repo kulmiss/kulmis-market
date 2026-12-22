@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Signals;
 
+use App\Http\Controllers\Admin\SignalController;
 use App\Jobs\SendCustomerMessage;
 use App\Membership\MembershipService;
 use App\Models\Payment;
@@ -13,12 +14,14 @@ use App\Payments\PaymentService;
 use App\Signals\SignalAccess;
 use App\Support\Features;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 class SignalsTest extends TestCase
@@ -200,6 +203,26 @@ class SignalsTest extends TestCase
 
         $this->expectException(\LogicException::class);
         Signal::query()->findOrFail($id)->update(['result' => 'loss']);
+    }
+
+    public function test_a_double_tap_on_close_posts_the_result_once_and_cannot_change_it(): void
+    {
+        $this->actingAsAdmin();
+        $id = $this->postJson('/api/v1/admin/signals', ['pair' => 'ETH/USDT', 'direction' => 'short', 'entry' => '3,100',
+            'targets' => ['3,000'], 'stop_loss' => '3,200'])->assertCreated()->json('data.id');
+        // The second tap read the signal before the first tap locked it.
+        $stale = Signal::query()->findOrFail($id);
+        $this->postJson("/api/v1/admin/signals/$id/close", ['result' => 'win'])->assertOk();
+
+        $request = Request::create("/api/v1/admin/signals/$id/close", 'POST', ['result' => 'loss']);
+        $request->setUserResolver(fn () => auth()->user());
+        try {
+            app(SignalController::class)->close($request, $stale);
+            $this->fail('A closed signal was closed again.');
+        } catch (ValidationException) {
+        }
+        $this->assertSame('win', Signal::query()->findOrFail($id)->result);
+        Http::assertSentCount(2); // the signal and one result, not two
     }
 
     public function test_public_performance_page_and_switch(): void
