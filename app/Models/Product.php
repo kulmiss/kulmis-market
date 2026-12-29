@@ -68,6 +68,9 @@ class Product extends Model
 
     public const STOCK = 'stock';
 
+    /** Most stock one product or option can have (the database column holds a bit more than 4 billion). */
+    public const MAX_STOCK = 1_000_000_000;
+
     public const MADE_TO_ORDER = 'made_to_order';
 
     public const PHYSICAL = 'physical';

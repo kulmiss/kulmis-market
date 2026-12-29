@@ -12,6 +12,7 @@ use App\Support\TableQuery;
 use App\Telegram\TelegramClient;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -42,10 +43,14 @@ class SignalController extends Controller
 
     public function update(Request $request, Signal $signal): JsonResponse
     {
-        if ($signal->isLocked()) {
-            throw ValidationException::withMessages(['signal' => 'Closed signals are locked.']);
-        }
-        $signal->update($this->validated($request));
+        $data = $this->validated($request);
+        $signal = DB::transaction(function () use ($signal, $data) {
+            // Read it again under a lock: a close at the same moment must win (closed signals never change).
+            $signal = $this->lockOpen($signal, 'Closed signals are locked.');
+            $signal->update($data);
+
+            return $signal;
+        });
         Activity::log('signal.edited', $signal);
 
         return response()->json(['data' => $signal]);
@@ -54,15 +59,18 @@ class SignalController extends Controller
     /** Close with a result; this locks the signal forever. */
     public function close(Request $request, Signal $signal): JsonResponse
     {
-        if ($signal->isLocked()) {
-            throw ValidationException::withMessages(['signal' => 'Already closed and locked.']);
-        }
         $data = $request->validate([
             'result' => ['required', Rule::in(Signal::RESULTS)],
             'result_value' => ['nullable', 'string', 'max:40'],
             'result_note' => ['nullable', 'string', 'max:500'],
         ]);
-        $signal->update($data + ['status' => 'closed', 'closed_at' => now(), 'locked_at' => now()]);
+        // Locked and checked again, so a double tap closes (and posts the result) once.
+        $signal = DB::transaction(function () use ($signal, $data) {
+            $signal = $this->lockOpen($signal, 'Already closed and locked.');
+            $signal->update($data + ['status' => 'closed', 'closed_at' => now(), 'locked_at' => now()]);
+
+            return $signal;
+        });
         $this->publisher->postResult($signal);
         Activity::log('signal.closed', $signal, $data);
 
@@ -71,12 +79,15 @@ class SignalController extends Controller
 
     public function subscribers(Request $request): JsonResponse
     {
-        $page = SignalSubscription::query()->with('user:id,first_name,last_name')
+        $page = SignalSubscription::query()->with(['user:id,first_name,last_name', 'user.membership']) // membership: one query, not one per row
             ->when($request->input('status'), fn ($q, $v) => $q->where('status', $v))
             ->when($request->input('source'), fn ($q, $v) => $q->where('source', $v))
             ->when($request->input('q'), fn ($q, $v) => $q->where(fn ($w) => $w->where('phone', 'like', "%$v%")->orWhere('first_name', 'like', "%$v%")))
             ->tap(fn ($q) => TableQuery::sort($q, $request, ['name' => 'first_name', 'status' => 'status', 'source' => 'source', 'ends' => 'current_period_end', 'joined' => 'created_at']))->paginate(min(200, (int) $request->input('per_page', 25)));
-        $page->getCollection()->each(fn ($s) => $s->setAttribute('entitled', $s->isEntitled()));
+        $page->getCollection()->each(function (SignalSubscription $s) {
+            $s->setAttribute('entitled', $s->isEntitled());
+            $s->user?->unsetRelation('membership'); // same JSON as before
+        });
 
         return response()->json($page);
     }
@@ -124,6 +135,17 @@ class SignalController extends Controller
             'webhook' => $info ? ['url' => $info['url'] ?? null, 'pending' => $info['pending_update_count'] ?? null, 'last_error' => $info['last_error_message'] ?? null] : null,
             'error' => $error,
         ]]);
+    }
+
+    /** The signal read again under a row lock; refused if it is already closed. */
+    private function lockOpen(Signal $signal, string $message): Signal
+    {
+        $fresh = Signal::query()->whereKey($signal->id)->lockForUpdate()->firstOrFail();
+        if ($fresh->isLocked()) {
+            throw ValidationException::withMessages(['signal' => $message]);
+        }
+
+        return $fresh;
     }
 
     /** @return array<string, mixed> */

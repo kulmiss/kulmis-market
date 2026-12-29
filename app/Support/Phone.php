@@ -20,9 +20,10 @@ final class Phone
         return preg_match('/^[79]\d{8}$/', $d) ? '+251'.$d : null;
     }
 
-    public static function isValid(?string $raw): bool
+    /** Anything that is not text (a list sent by a broken client) is simply not a valid phone. */
+    public static function isValid(mixed $raw): bool
     {
-        return self::normalize($raw) !== null;
+        return is_string($raw) && self::normalize($raw) !== null;
     }
 
     /** "+251 9** *** 678" for screens that must not show the full number. */

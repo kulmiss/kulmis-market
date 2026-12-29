@@ -13,6 +13,7 @@ use App\Models\Tag;
 use App\Pricing\ProfitCheck;
 use App\Support\Activity;
 use App\Support\Settings;
+use App\Support\Slug;
 use App\Support\TableQuery;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -138,6 +139,9 @@ class ProductController extends Controller
         if ($data['action'] === 'price_percent' && ($value < -90 || $value > 500)) {
             throw ValidationException::withMessages(['value' => 'Change prices by −90% to +500%.']);
         }
+        if ($data['action'] === 'stock' && ($value < 0 || $value > Product::MAX_STOCK)) {
+            throw ValidationException::withMessages(['value' => 'Stock is 0 to '.number_format(Product::MAX_STOCK).'.']);
+        }
         if ($data['action'] === 'category' && $value !== null && ! Category::query()->whereKey((int) $value)->exists()) {
             throw ValidationException::withMessages(['value' => 'Choose a category.']);
         }
@@ -209,7 +213,7 @@ class ProductController extends Controller
             'cost_packaging' => ['nullable', 'integer', 'min:0'],
             'weight_grams' => ['required', 'integer', 'min:0', 'max:100000'],
             'stock_mode' => ['required', Rule::in([Product::STOCK, Product::MADE_TO_ORDER])],
-            'stock' => ['nullable', 'integer', 'min:0'],
+            'stock' => ['nullable', 'integer', 'min:0', 'max:'.Product::MAX_STOCK],
             'making_days' => ['nullable', Rule::requiredIf(fn () => $request->input('stock_mode') === Product::MADE_TO_ORDER && $request->input('kind') !== Product::DIGITAL), 'integer', 'min:1', 'max:365'],
             'kind' => ['nullable', Rule::in([Product::PHYSICAL, Product::DIGITAL, Product::ADDON])],
             'member_discount' => ['boolean'],
@@ -229,10 +233,10 @@ class ProductController extends Controller
             'variants.*.options' => ['nullable', 'array'], 'variants.*.options.*' => ['string', 'max:60'],
             'variants.*.price' => ['nullable', 'integer', 'min:100'],
             'variants.*.weight_grams' => ['nullable', 'integer', 'min:0'],
-            'variants.*.stock' => ['nullable', 'integer', 'min:0'],
+            'variants.*.stock' => ['nullable', 'integer', 'min:0', 'max:'.Product::MAX_STOCK],
             'variants.*.is_active' => ['boolean'],
         ]);
-        $data['slug'] = $data['slug'] ?? Str::slug($data['name']).'-'.Str::lower(Str::random(4));
+        $data['slug'] = $data['slug'] ?? Slug::from($data['name'], 'product').'-'.Str::lower(Str::random(4));
         $data['kind'] ??= Product::PHYSICAL;
         if ($data['kind'] === Product::DIGITAL) {
             // Nothing to keep in stock or to ship.
@@ -261,7 +265,7 @@ class ProductController extends Controller
             /** @var list<string> $tags */
             $tags = $data['tags'] ?? [];
             $ids = collect($tags)->map(fn ($name) => Tag::query()->firstOrCreate(
-                ['slug' => Str::slug($name)], ['name' => $name])->id);
+                ['slug' => Slug::from($name, 'tag')], ['name' => $name])->id);
             $product->tags()->sync($ids);
         }
         if (array_key_exists('variants', $data)) {
@@ -278,14 +282,17 @@ class ProductController extends Controller
         }
     }
 
+    /** One check for the whole list (it keeps the delivery zones it loaded). */
+    private ?ProfitCheck $profitCheck = null;
+
     /** @return array<string, mixed> */
     private function present(Product $p): array
     {
         return array_merge($p->makeVisible(['cost_materials', 'cost_labour', 'cost_packaging'])->toArray(), [
             'total_cost' => $p->totalCost(),
             'available_stock' => $p->availableStock(),
-            'warnings' => app(ProfitCheck::class)->warnings($p),
-            'profit' => app(ProfitCheck::class)->worstCase($p),
+            'warnings' => ($this->profitCheck ??= app(ProfitCheck::class))->warnings($p),
+            'profit' => $this->profitCheck->worstCase($p),
             'images' => $p->images->map(fn ($i) => $this->presentImage($i))->all(),
         ]);
     }

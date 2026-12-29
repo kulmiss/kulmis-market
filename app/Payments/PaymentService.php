@@ -68,25 +68,40 @@ class PaymentService
 
     public function approveProof(Payment $payment, int $actorId, ?string $note = null): Payment
     {
-        if ($payment->status !== Payment::AWAITING_REVIEW) {
-            throw new InvalidArgumentException('This payment is not waiting for review.');
-        }
-        $payment->update(['reviewed_by' => $actorId, 'reviewed_at' => now()]);
-        $this->markPaid($payment, 0, $payment->proof_reference, $payment->payer_account, null, $actorId, $note);
+        // Checked on the locked row: another staff member may have just approved or rejected it.
+        DB::transaction(function () use ($payment, $actorId, $note) {
+            $locked = $this->lockAwaitingReview($payment);
+            $locked->update(['reviewed_by' => $actorId, 'reviewed_at' => now()]);
+            $this->markPaid($locked, 0, $locked->proof_reference, $locked->payer_account, null, $actorId, $note);
+        });
 
         return $payment->fresh();
     }
 
     public function rejectProof(Payment $payment, int $actorId, string $reason): Payment
     {
-        if ($payment->status !== Payment::AWAITING_REVIEW) {
-            throw new InvalidArgumentException('This payment is not waiting for review.');
-        }
-        $payment->update(['status' => Payment::REJECTED, 'reviewed_by' => $actorId, 'reviewed_at' => now(), 'reject_reason' => $reason]);
+        $locked = DB::transaction(function () use ($payment, $actorId, $reason) {
+            $locked = $this->lockAwaitingReview($payment);
+            $locked->update(['status' => Payment::REJECTED, 'reviewed_by' => $actorId, 'reviewed_at' => now(), 'reject_reason' => $reason]);
+
+            return $locked;
+        });
+        $payment->setRawAttributes($locked->getAttributes(), true);
         Activity::log('payment.rejected', $payment, [], $reason, $actorId);
         ReceiptRejectedNotifier::send($payment);
 
         return $payment;
+    }
+
+    private function lockAwaitingReview(Payment $payment): Payment
+    {
+        /** @var Payment $locked */
+        $locked = Payment::query()->whereKey($payment->id)->lockForUpdate()->firstOrFail();
+        if ($locked->status !== Payment::AWAITING_REVIEW) {
+            throw new InvalidArgumentException('This payment is not waiting for review.');
+        }
+
+        return $locked;
     }
 
     /**

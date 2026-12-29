@@ -180,6 +180,27 @@ class WebSecurityTest extends ReferralTestCase
         $this->assertStringContainsString('no-store', (string) $r->headers->get('Cache-Control'));
     }
 
+    public function test_admin_csp_names_the_shop_itself_for_the_home_page_preview(): void
+    {
+        // The Home page builder preview is a srcdoc frame. Firefox does not count the shop as
+        // 'self' there, so the shop's own CSS, pictures and fonts need its address in the policy.
+        config(['app.url' => 'https://kulmis.market']);
+        $csp = (string) $this->get('/admin')->headers->get('Content-Security-Policy');
+        foreach (['style-src', 'img-src', 'font-src'] as $directive) {
+            $this->assertMatchesRegularExpression("#$directive [^;]*'self' https://kulmis\\.market( |;|$)#", $csp, $directive);
+        }
+        $this->assertStringContainsString("script-src 'self';", $csp, 'scripts stay self only');
+        $this->assertStringNotContainsString('kulmis.market', (string) $this->get('/')->headers->get('Content-Security-Policy'), 'storefront unchanged');
+    }
+
+    public function test_the_pay_page_cannot_be_used_to_guess_order_numbers(): void
+    {
+        // Order number + phone open the pay page. Like order tracking, guesses are limited.
+        $codes = collect(range(1, 25))->map(fn ($i) => $this->get('/pay/KM261222-'.str_pad((string) $i, 5, '0', STR_PAD_LEFT).'?phone=0911223344')->status());
+        $this->assertSame(404, $codes->first(), 'an unknown order is not found');
+        $this->assertContains(429, $codes->all(), 'too many guesses are slowed down');
+    }
+
     // ── Secrets and logs ──────────────────────────────────────
 
     public function test_secrets_are_scrubbed_from_logs(): void

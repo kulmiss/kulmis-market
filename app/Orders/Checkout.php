@@ -20,6 +20,7 @@ use App\Shop\FlashSales;
 use App\Shop\LowStock;
 use App\Storefront\PageCache;
 use App\Support\Features;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -64,7 +65,35 @@ class Checkout
         }
 
         $flashTouched = false; // true when a sale sold out with this order
-        $order = DB::transaction(function () use ($cart, $customer, $user, $checkoutKey, $extra, &$flashTouched) {
+        try {
+            $order = $this->create($cart, $customer, $user, $checkoutKey, $extra, $flashTouched);
+        } catch (UniqueConstraintViolationException $e) {
+            // A double tap: the same order was placed by the other request a moment ago
+            // (both passed the check above before either was saved). Show that order.
+            $existing = Order::query()->where('checkout_key', $checkoutKey)->first();
+            if ($existing === null) {
+                throw $e;
+            }
+
+            return $existing;
+        }
+
+        if ($flashTouched) {
+            app(FlashSales::class)->forget();
+            PageCache::clear(); // a sale just sold out: cached guest pages must stop showing it
+        }
+        OrderPlaced::dispatch($order);
+
+        return $order;
+    }
+
+    /**
+     * @param  array{first_name:string,last_name?:string,phone:string,email?:?string,city:string,address:string,shipping_zone_id?:?int,notes?:?string}  $customer
+     * @param  array<string, mixed>  $extra
+     */
+    private function create(Cart $cart, array $customer, ?User $user, string $checkoutKey, array $extra, bool &$flashTouched): Order
+    {
+        return DB::transaction(function () use ($cart, $customer, $user, $checkoutKey, $extra, &$flashTouched) {
             $cartItems = $cart->items()->get();
             if ($cartItems->isEmpty()) {
                 throw new PricingException('Your cart is empty.');
@@ -180,14 +209,6 @@ class Checkout
 
             return $order;
         });
-
-        if ($flashTouched) {
-            app(FlashSales::class)->forget();
-            PageCache::clear(); // a sale just sold out: cached guest pages must stop showing it
-        }
-        OrderPlaced::dispatch($order);
-
-        return $order;
     }
 
     private function couponUses(?User $user, ?string $phone): \Closure

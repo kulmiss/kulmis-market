@@ -10,6 +10,7 @@ use App\Models\Product;
 use App\Models\User;
 use App\Models\WishlistItem;
 use App\Pricing\PricingException;
+use App\Support\Input;
 use App\Support\Phone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -46,7 +47,7 @@ class ShopAccountController extends Controller
         if (WishlistItem::query()->where('user_id', $user->id)->count() >= 200) {
             return back()->withErrors(['wishlist' => 'Your wishlist is full (200 items). Remove some first.']);
         }
-        WishlistItem::query()->firstOrCreate(['user_id' => $user->id, 'product_id' => $product->id]);
+        WishlistItem::query()->createOrFirst(['user_id' => $user->id, 'product_id' => $product->id]); // a double click saves it once, no error
 
         return back()->with('status', 'Saved to your wishlist.');
     }
@@ -128,7 +129,7 @@ class ShopAccountController extends Controller
     /** @return array<string, mixed> */
     private function validated(Request $request): array
     {
-        $request->merge(['phone' => Phone::normalize($request->input('phone')) ?? $request->input('phone')]);
+        $request->merge(['phone' => Input::phone($request)]);
 
         return $request->validate([
             'label' => ['nullable', 'string', 'max:40'],

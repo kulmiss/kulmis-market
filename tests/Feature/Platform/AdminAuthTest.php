@@ -37,7 +37,7 @@ class AdminAuthTest extends TestCase
         $this->getJson('/api/v1/admin/auth/me')->assertUnauthorized();
 
         $this->postJson('/api/v1/admin/auth/two-factor', ['code' => '000000'])->assertUnprocessable();
-        $code = Totp::code((string) $user->two_factor_secret, intdiv(time(), 30));
+        $code = Totp::code((string) $user->two_factor_secret, intdiv(now()->getTimestamp(), 30));
         $this->postJson('/api/v1/admin/auth/two-factor', ['code' => $code])->assertOk();
         $this->getJson('/api/v1/admin/features')->assertOk();
 
@@ -72,7 +72,7 @@ class AdminAuthTest extends TestCase
         $this->assertStringContainsString('<svg', $setup->json('qr_svg'));
         $this->assertStringNotContainsString('data:image', $setup->json('qr_svg'));
         $this->postJson('/api/v1/admin/two-factor/confirm', ['code' => '123456'])->assertUnprocessable();
-        $codes = $this->postJson('/api/v1/admin/two-factor/confirm', ['code' => Totp::code($secret, intdiv(time(), 30))])
+        $codes = $this->postJson('/api/v1/admin/two-factor/confirm', ['code' => Totp::code($secret, intdiv(now()->getTimestamp(), 30))])
             ->assertOk()->json('recovery_codes');
         $this->assertCount(8, $codes);
 

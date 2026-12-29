@@ -47,6 +47,28 @@ class StorefrontTest extends TestCase
         $res->assertHeader('Cache-Control', 'max-age=0, must-revalidate, public'); // never a stale guest page after signing in
     }
 
+    public function test_a_page_cache_that_cannot_be_written_never_breaks_the_page(): void
+    {
+        config(['shop.page_cache_in_tests' => true]);
+        Product::factory()->create(['slug' => 'clay-pot', 'name' => 'Clay pot']);
+        PageCache::clear();
+
+        // Another visitor's write is half way (or a stale temp file was left behind):
+        // the fixed name "clay-pot.html.tmp" is taken. The page must still be stored and shown.
+        File::ensureDirectoryExists(public_path('page-cache/shop/clay-pot.html.tmp'));
+        $this->get('/shop/clay-pot')->assertOk()->assertSee('Clay pot')->assertHeader('X-Page-Cache', 'stored');
+        $this->assertFileExists(public_path('page-cache/shop/clay-pot.html'));
+
+        // The cache folder cannot be made at all (permissions, full disk): the visitor still gets the page.
+        PageCache::clear();
+        File::put(public_path('page-cache'), 'not a folder');
+        try {
+            $this->get('/shop/clay-pot')->assertOk()->assertSee('Clay pot')->assertHeaderMissing('X-Page-Cache');
+        } finally {
+            File::delete(public_path('page-cache'));
+        }
+    }
+
     public function test_page_cache_writes_static_html_for_guests_only(): void
     {
         config(['shop.page_cache_in_tests' => true]);

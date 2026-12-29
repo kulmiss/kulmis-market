@@ -90,7 +90,9 @@ class FlashSales
         $last = Carbon::parse($stored);
         $changed = FlashSale::query()->where(fn ($q) => $q->whereBetween('starts_at', [$last, $now])->orWhereBetween('ends_at', [$last, $now]))->exists()
             // Banners (announcement bar) that start or end now, too.
-            || Banner::query()->where(fn ($q) => $q->whereBetween('starts_at', [$last, $now])->orWhereBetween('ends_at', [$last, $now]))->exists();
+            || Banner::query()->where(fn ($q) => $q->whereBetween('starts_at', [$last, $now])->orWhereBetween('ends_at', [$last, $now]))->exists()
+            // Product launches (release time) appear on the shop and home pages for visitors now.
+            || Product::query()->where('status', 'active')->whereBetween('release_at', [$last, $now])->exists();
         if ($changed) {
             PageCache::clear();
         }

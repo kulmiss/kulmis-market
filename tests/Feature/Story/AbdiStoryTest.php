@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Models\UserBadge;
 use App\Payments\PaymentService;
 use App\Reports\MoneyHealth;
+use App\Support\Features;
 use App\Wallet\CashOuts;
 use Database\Seeders\ShopBasicsSeeder;
 use Illuminate\Database\Eloquent\Model;
@@ -46,6 +47,11 @@ class AbdiStoryTest extends ReferralTestCase
         parent::setUp();
         ShippingZone::query()->delete();
         $this->seed(ShopBasicsSeeder::class); // Addis Ababa: 150 ETB for up to 1 kg, as on a new shop
+        if (Story::loyaltyRewardDuringTheGuide()) {
+            // Late in the month the loyalty reward would come during the story (km:story warns
+            // about this). The guide's numbers are without it: switched off, as the guide says.
+            Features::set('loyalty_reward', false);
+        }
         $story = app(Story::class)->build();
         $this->owner = $story['owner'];
         $this->abdi = $story['abdi'];

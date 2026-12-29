@@ -3,12 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Jobs\SendCustomerMessage;
 use App\Models\CustomRequest;
 use App\Models\Order;
-use App\Notify\Message;
 use App\Shop\Deposits;
-use App\Support\Activity;
 use App\Support\Settings;
 use App\Support\TableQuery;
 use Illuminate\Http\JsonResponse;
@@ -51,10 +48,11 @@ class CustomRequestController extends Controller
     public function decline(Request $request, CustomRequest $custom): JsonResponse
     {
         $data = $request->validate(['reason' => ['required', 'string', 'max:300']]);
-        $custom->update(['status' => 'declined', 'decline_reason' => $data['reason']]);
-        SendCustomerMessage::dispatch(new Message('About your custom order request', "Hi {$custom->name}, thank you for asking. Sorry, we can't make this one: {$data['reason']}",
-            $custom->phone, $custom->email, type: 'order_cancelled'));
-        Activity::log('custom.declined', $custom, [], $data['reason']);
+        try {
+            app(Deposits::class)->decline($custom, $data['reason'], (int) $request->user()?->id);
+        } catch (InvalidArgumentException $e) {
+            throw ValidationException::withMessages(['reason' => $e->getMessage()]);
+        }
 
         return response()->json(['data' => ['status' => 'declined']]);
     }

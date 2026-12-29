@@ -56,8 +56,13 @@ class PriceCalculator
         $lines = [];
         $flash = app(FlashSales::class);
         $saleQty = [];
+        // Stock is checked for all lines of the same item together (two lines of 1 with 1 left must not both pass).
+        $wantedOf = [];
         foreach ($items as [$product, $variant, $qty]) {
-            $this->assertPurchasable($product, $variant, $qty, $member, $checkStock);
+            $wantedOf[$product->id.':'.($variant->id ?? 0)] = ($wantedOf[$product->id.':'.($variant->id ?? 0)] ?? 0) + $qty;
+        }
+        foreach ($items as [$product, $variant, $qty]) {
+            $this->assertPurchasable($product, $variant, $qty, $member, $checkStock, $wantedOf[$product->id.':'.($variant->id ?? 0)]);
             $regular = $this->unitListPrice($product, $variant);
             $list = $regular;
             $saleId = null;
@@ -188,7 +193,7 @@ class PriceCalculator
         return Features::memberBenefit('shop.free_shipping') && $merchandiseTotal >= Settings::int('shipping.member_free_over');
     }
 
-    private function assertPurchasable(Product $product, ?ProductVariant $variant, int $qty, bool $member, bool $checkStock): void
+    private function assertPurchasable(Product $product, ?ProductVariant $variant, int $qty, bool $member, bool $checkStock, ?int $wanted = null): void
     {
         if ($qty < 1 || $qty > 99) {
             throw new PricingException('Quantity must be between 1 and 99.');
@@ -207,7 +212,7 @@ class PriceCalculator
         }
         if ($checkStock && ! $product->isMadeToOrder()) {
             $stock = $variant !== null ? (int) $variant->stock : (int) $product->stock;
-            if ($qty > $stock) {
+            if (($wanted ?? $qty) > $stock) {
                 throw new PricingException($stock > 0 ? "Only $stock left of “{$product->name}”." : "“{$product->name}” is sold out.");
             }
         }

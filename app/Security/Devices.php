@@ -34,8 +34,12 @@ class Devices
             return;
         }
         $first = ! DB::table('user_devices')->where('user_id', $user->id)->exists();
-        DB::table('user_devices')->insert(['user_id' => $user->id, 'device_hash' => $hash, 'label' => $label,
+        // Two sign-ins from the same new browser at once (two tabs): the second one is already known.
+        $added = DB::table('user_devices')->insertOrIgnore(['user_id' => $user->id, 'device_hash' => $hash, 'label' => $label,
             'last_seen_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
+        if ($added === 0) {
+            return;
+        }
         if (! $first) { // the very first sign-in (right after sign-up) is expected
             $this->alerts->notify($user, 'new_sign_in', ['device' => $label, 'channel' => $channel]);
         }

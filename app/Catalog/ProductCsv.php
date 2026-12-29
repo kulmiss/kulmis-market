@@ -6,6 +6,7 @@ use App\Member\MemberTable;
 use App\Models\Category;
 use App\Models\Product;
 use App\Support\Activity;
+use App\Support\Slug;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -53,6 +54,7 @@ class ProductCsv
         $header = array_map(fn ($h) => strtolower(trim(preg_replace('/^\xEF\xBB\xBF/', '', (string) $h) ?? '')), $header);
         $categories = Category::query()->pluck('id', 'name')->mapWithKeys(fn ($id, $name) => [mb_strtolower((string) $name) => $id]);
         $rows = [];
+        $slugs = [];
         $line = 1;
         while (($cells = fgetcsv($handle)) !== false && count($rows) < 2000) {
             $line++;
@@ -62,10 +64,20 @@ class ProductCsv
             $raw = [];
             foreach ($header as $i => $h) {
                 if (in_array($h, self::COLUMNS, true)) {
-                    $raw[$h] = trim((string) ($cells[$i] ?? ''));
+                    // Our export puts a ' before - = + @ (spreadsheet formula safety): take it off again.
+                    $raw[$h] = (string) preg_replace("/^'(?=[=+\\-@\\t\\r])/", '', trim((string) ($cells[$i] ?? '')));
                 }
             }
-            $rows[] = $this->check($line, $raw, $categories->all());
+            $row = $this->check($line, $raw, $categories->all());
+            // Link names must also differ inside the file (two new rows with the same one crashed on saving).
+            $slug = $row['data']['slug'] ?? $row['existing_slug'];
+            if ($slug !== null && isset($slugs[$slug])) {
+                $row['errors'][] = 'Line '.$slugs[$slug].' already uses the link name “'.$slug.'”.';
+            }
+            if ($slug !== null) {
+                $slugs[$slug] ??= $line;
+            }
+            $rows[] = $row;
         }
         fclose($handle);
         $ok = $rows !== [] && collect($rows)->every(fn ($r) => $r['errors'] === []);
@@ -84,7 +96,7 @@ class ProductCsv
             Activity::log('product.csv_imported', null, $summary, null, $actorId);
         }
 
-        return ['rows' => array_map(fn ($r) => collect($r)->except(['data', 'id'])->all(), $rows), 'ok' => $ok, 'applied' => $apply && $ok, 'summary' => $summary];
+        return ['rows' => array_map(fn ($r) => collect($r)->except(['data', 'id', 'existing_slug'])->all(), $rows), 'ok' => $ok, 'applied' => $apply && $ok, 'summary' => $summary];
     }
 
     /**
@@ -126,7 +138,7 @@ class ProductCsv
             'slug' => ['sometimes', 'alpha_dash', 'max:180'],
             'status' => ['sometimes', 'in:'.implode(',', Product::STATUSES)],
             'price' => [$existing ? 'sometimes' : 'required', 'integer', 'min:100', 'max:10000000000'],
-            'stock' => ['sometimes', 'integer', 'min:0'], 'weight_grams' => ['sometimes', 'integer', 'min:0', 'max:100000'],
+            'stock' => ['sometimes', 'integer', 'min:0', 'max:'.Product::MAX_STOCK], 'weight_grams' => ['sometimes', 'integer', 'min:0', 'max:100000'],
             'cost_materials' => ['sometimes', 'integer', 'min:0'], 'cost_labour' => ['sometimes', 'integer', 'min:0'], 'cost_packaging' => ['sometimes', 'integer', 'min:0'],
             'kind' => ['sometimes', 'in:physical,digital,addon'], 'short_description' => ['sometimes', 'nullable', 'string', 'max:300'],
         ], ['price.min' => 'Price must be at least 1 ETB.', 'name.required' => 'A new product needs a name.', 'price.required' => 'A new product needs a price.']);
@@ -142,11 +154,11 @@ class ProductCsv
             }
         }
         if (! $existing) {
-            $data['slug'] ??= Str::slug((string) ($data['name'] ?? 'product')).'-'.Str::lower(Str::random(4));
+            $data['slug'] ??= Slug::from((string) ($data['name'] ?? ''), 'product').'-'.Str::lower(Str::random(4));
             $data += ['status' => 'draft', 'stock' => 0, 'weight_grams' => 0, 'stock_mode' => Product::STOCK];
         }
 
         return ['line' => $line, 'action' => $existing ? ($changes === [] ? 'same' : 'update') : 'create', 'name' => (string) ($data['name'] ?? $existing->name ?? ''),
-            'changes' => $changes, 'errors' => $errors, 'data' => $data, 'id' => $existing?->id];
+            'changes' => $changes, 'errors' => $errors, 'data' => $data, 'id' => $existing?->id, 'existing_slug' => $existing?->slug];
     }
 }

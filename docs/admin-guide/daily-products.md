@@ -22,7 +22,7 @@ pages: /products, /categories, /coupons, /flash-sales, /bundles, /reviews, /gift
 | Bundles | Several products together at one price |
 | Gift cards | Codes people buy for others. Selling one for cash in the shop needs a Manager or you |
 | Reviews | Approve or hide customer reviews |
-| Custom orders | A customer asks → you send a price → they pay a deposit → you make it → they pay the rest |
+| Custom orders | A customer asks → you send a price → they pay a deposit → you make it → they pay the rest. **Decline** also cancels an unpaid price. Once the deposit is paid it is an order: change it on the order page. |
 
 ![Products](../screenshots/admin-products.jpg)
 

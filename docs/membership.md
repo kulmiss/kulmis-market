@@ -45,7 +45,8 @@
 - **End access now** (`POST …/paid-access/{feature}/end`, `credit: true|false`,
   only while the feature is off) ends it for everyone at once. With `credit`,
   the days not used go to their wallet: each paid month counts at what it
-  cost (half a month left of 5,000 ETB = 2,500 ETB), ledger type
+  cost (half a month left of 5,000 ETB = 2,500 ETB; money already refunded
+  is taken off first), ledger type
   `access.unused_credit` ("Money back for days not used"). Guest signal
   buyers without an account can't get a wallet credit; the list shows their
   amount so you can refund by hand.

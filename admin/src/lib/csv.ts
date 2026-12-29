@@ -1,3 +1,4 @@
+import { shopToday } from './shop-time'
 /** One CSV cell: quoted, and safe to open in Excel (no formulas from data). */
 export function csvCell(value: unknown): string {
   let s = value === null || value === undefined ? '' : String(value)
@@ -16,7 +17,7 @@ export function downloadCsv(name: string, csv: string) {
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
-  a.download = `${name}-${new Date().toISOString().slice(0, 10)}.csv`
+  a.download = `${name}-${shopToday()}.csv`
   document.body.appendChild(a)
   a.click()
   a.remove()

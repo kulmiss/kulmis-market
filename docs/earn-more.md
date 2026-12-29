@@ -14,7 +14,8 @@ description, and every number is in Admin → Settings. Decisions: QUESTIONS.md
 - **ProfitGuard** counts every payout switch in the worst case and refuses
   settings that would pay out more than 35% of a membership. Worst case with
   the defaults: 25.34% (you keep 3,733 of 5,000 ETB). A running contest adds
-  up to 2% (`contest.budget`), challenges up to 2% (`challenge.budget`).
+  up to 2% (`contest.budget`), challenges up to 2% (`challenge.budget`), of the
+  membership money that stayed paid (partial refunds are taken off).
 - The random-teams simulation (`BonusProfitSimulationTest`) runs with every
   payout on and checks that the shop keeps at least 75% of membership money.
 - The product-order simulation (`ProductProfitSimulationTest`, 3 × 90 random
@@ -60,7 +61,7 @@ Code: `App\Rewards\*` (rewards, contests, challenges, scores),
 | Paid add-ons | `shop.addons` | `referral.rate.addons.l1..l3` | Seats = stock, own team-earning rates |
 | Pre-orders | `shop.preorders` | per product | Share paid now, the rest before shipping; team earnings only at the end |
 | Custom orders | `shop.custom_orders` | `custom.deposit_bps`, `custom.quote_days` | Request → price → deposit → rest |
-| Win-back offers | `shop.winback` | `winback.days`, `winback.percent_bps` | Once per person, one-use code |
+| Win-back offers | `shop.winback` | `winback.days`, `winback.percent_bps` | Once per person, one-use code; at most 500 a day (people who said no to offers are skipped) |
 | Wishlist, back-in-stock, buy again, saved addresses, reviews | `shop.*` | — | — |
 | Reports, bulk edit, CSV import, low-stock alerts | — | — | Admin → Reports / Products |
 

@@ -88,6 +88,18 @@ class PerformanceTest extends ReferralTestCase
         }
     }
 
+    public function test_member_home_adds_up_the_wallet_once(): void
+    {
+        [$top] = $this->chain();
+        $this->actingAs($top->fresh(), 'web');
+        $this->get('/account')->assertOk();
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $this->get('/account')->assertOk()->assertSee('Ready to use');
+        $sums = collect(DB::getQueryLog())->filter(fn ($q) => str_contains($q['query'], 'COALESCE(SUM(ledger_postings.amount)'))->count();
+        $this->assertSame(1, $sums, 'wallet balances once per page (was 3 times)');
+    }
+
     public function test_admin_dashboard_is_cached_until_money_moves(): void
     {
         config(['cache.default' => 'database']); // like production: values really go through (un)serialize
@@ -118,12 +130,13 @@ class PerformanceTest extends ReferralTestCase
         $this->assertStringContainsString(base64_encode(hash('sha256', Csp::SPECULATION_RULES, true)), Csp::storefront());
     }
 
-    public function test_main_photo_is_preloaded_on_product_and_home_pages(): void
+    public function test_main_photo_is_preloaded_on_product_shop_and_home_pages(): void
     {
         $p = Product::factory()->create(['is_featured' => true]);
         $p->images()->create(['path' => "products/{$p->id}/abc", 'formats' => ['avif', 'webp', 'jpg'], 'widths' => [400, 800],
             'width' => 1000, 'height' => 800, 'alt' => 'x', 'position' => 1]);
-        foreach (['/', "/shop/{$p->slug}"] as $path) {
+        // The shop's first photo is its biggest picture on a phone (LCP), like the home hero and the product photo.
+        foreach (['/', "/shop/{$p->slug}", '/shop'] as $path) {
             $html = (string) $this->get($path)->getContent();
             $this->assertMatchesRegularExpression('#<link rel="preload" as="image" type="image/avif" imagesrcset="[^"]+abc-400\.avif 400w[^"]*" imagesizes="[^"]+" fetchpriority="high">#', $html, $path);
             $this->assertLessThan(strpos($html, 'rel="stylesheet"'), strpos($html, 'rel="preload" as="image"'), 'preload before the CSS');

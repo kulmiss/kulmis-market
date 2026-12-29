@@ -12,6 +12,7 @@ use App\Security\SecurityAlerts;
 use App\Signals\SignalAccess;
 use App\Signals\TelegramBot;
 use App\Support\Features;
+use App\Support\Input;
 use App\Support\Phone;
 use App\Support\Settings;
 use Illuminate\Http\JsonResponse;
@@ -108,7 +109,7 @@ class SignalController extends Controller
     /** @return array{first_name:string,last_name?:string,phone:string,email?:?string} */
     private function buyer(Request $request): array
     {
-        $request->merge(['phone' => Phone::normalize($request->input('phone')) ?? $request->input('phone')]);
+        $request->merge(['phone' => Input::phone($request)]);
 
         return $request->validate([
             'first_name' => ['required', 'string', 'max:80'], 'last_name' => ['nullable', 'string', 'max:80'],

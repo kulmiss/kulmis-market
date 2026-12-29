@@ -20,6 +20,6 @@ pages: /members
 | Referral → **Change referrer** | See [Referrals](daily-referrals.md) |
 | **Suspend account** / **Re-activate account** | Stop sign-in and earnings, e.g. for cheating |
 
-**End access now** (for everyone): when you switch **Membership** off in Feature switches, paid members keep their benefits until their month ends. Under the switch, **End access now** ends it for everyone; tick **Add the days they did not use to their wallet** to be fair.
+**End access now** (for everyone): when you switch **Membership** off in Feature switches, paid members keep their benefits until their month ends. Under the switch, **End access now** ends it for everyone; tick **Add the days they did not use to their wallet** to be fair (money you already refunded is not added again).
 
 ![Members](../screenshots/admin-members.jpg)

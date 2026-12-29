@@ -1,0 +1,1 @@
+import{n as e}from"./signals-pages-BScm1Uln.js";var t=e;export{t as component};

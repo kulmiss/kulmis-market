@@ -79,7 +79,8 @@ a 0.2% budget) and checks the shop keeps what the guard promises
   ledger entry per bonus. Running the job again does nothing.
 - **First month by hand:** the job on the 1st waits until the Super Admin
   has checked the list (dry run) and pressed **Pay now** once. After that
-  it pays by itself (`badges:bonus`, 1st at 06:23).
+  it pays by itself (`badges:bonus`, 1st at 06:23; if the server was down then,
+  it tries again at 06:23 on each of the next 6 days, and a month is never paid twice).
 - **Skip this month:** nothing is paid for it, now or later.
 - Command line: `php artisan badges:bonus --dry-run`, `--month=2026-10`.
 

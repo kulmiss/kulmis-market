@@ -4,6 +4,7 @@ namespace App\Storefront;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -56,15 +57,31 @@ class PageCache
         return public_path('page-cache/'.($path === '' ? 'index' : $path).'.html');
     }
 
-    public static function store(Request $request, Response $response): void
+    /**
+     * True when the page was written. The cache only makes pages faster: if it cannot be
+     * written (permissions, full disk) the visitor still gets the page, and the problem is
+     * logged. Each write uses its own temp file, so two visitors at once never collide.
+     */
+    public static function store(Request $request, Response $response): bool
     {
         $file = self::path($request);
         if ($file === '') {
-            return;
+            return false;
         }
-        File::ensureDirectoryExists(dirname($file));
-        File::put($file.'.tmp', (string) $response->getContent());
-        File::move($file.'.tmp', $file);
+        $tmp = $file.'.'.bin2hex(random_bytes(6)).'.tmp';
+        try {
+            File::ensureDirectoryExists(dirname($file));
+            if (File::put($tmp, (string) $response->getContent()) === false || ! File::move($tmp, $file)) {
+                throw new \RuntimeException('could not write the file');
+            }
+
+            return true;
+        } catch (\Throwable $e) {
+            @unlink($tmp);
+            Log::warning('Page cache not written: '.$e->getMessage(), ['path' => $request->getPathInfo()]);
+
+            return false;
+        }
     }
 
     public static function clear(): void

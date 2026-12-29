@@ -269,9 +269,20 @@ final class BonusCalculator
             'team_active' => $teamActive, 'limited_by' => $limitedBy];
     }
 
+    private static ?\DateTimeZone $tz = null;
+
+    /** Database time (shop time, "Y-m-d H:i:s") as a Unix time. Called 3× per paid month: kept quick. */
     private static function ts(mixed $value): int
     {
-        return Carbon::parse((string) $value, config('app.timezone'))->getTimestamp();
+        $tz = self::$tz ??= new \DateTimeZone((string) config('app.timezone'));
+        if (is_string($value)) {
+            $d = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $value, $tz);
+            if ($d !== false) {
+                return $d->getTimestamp();
+            }
+        }
+
+        return Carbon::parse((string) $value, $tz)->getTimestamp(); // any other form
     }
 
     /** @return Collection<int, Badge> the monthly badges, lowest first */

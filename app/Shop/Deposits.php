@@ -60,11 +60,8 @@ class Deposits
     /** Admin quotes a custom request: this makes the order (waiting for the deposit). */
     public function quote(CustomRequest $req, int $price, int $cost, int $makingDays, int $depositBps, ?string $note, int $actorId): Order
     {
-        if ($req->status !== 'new' && $req->status !== 'quoted') {
-            throw new InvalidArgumentException('This request is already ordered or declined.');
-        }
-
         return DB::transaction(function () use ($req, $price, $cost, $makingDays, $depositBps, $note, $actorId) {
+            $req = $this->lockOpen($req);
             if ($req->order_id) {
                 $old = Order::query()->find($req->order_id);
                 if ($old && $old->status === Order::PENDING_PAYMENT && $old->deposit_paid === 0) {
@@ -91,6 +88,42 @@ class Deposits
 
             return $order;
         });
+    }
+
+    /** "Sorry, we can't make this one": closes an unpaid quote too, so its pay link stops working. */
+    public function decline(CustomRequest $req, string $reason, ?int $actorId): CustomRequest
+    {
+        return DB::transaction(function () use ($req, $reason, $actorId) {
+            $req = $this->lockOpen($req);
+            $order = $req->order_id ? Order::query()->find($req->order_id) : null;
+            if ($order && $order->status === Order::PENDING_PAYMENT) {
+                app(OrderService::class)->cancel($order, 'Custom request declined', $actorId);
+            }
+            $req->update(['status' => 'declined', 'decline_reason' => $reason]);
+            Activity::log('custom.declined', $req, [], $reason, $actorId);
+            DB::afterCommit(fn () => SendCustomerMessage::dispatch(new Message('About your custom order request',
+                "Hi {$req->name}, thank you for asking. Sorry, we can't make this one: $reason", $req->phone, $req->email, type: 'order_cancelled')));
+
+            return $req;
+        });
+    }
+
+    /**
+     * The request, locked, while it can still be quoted or declined: not yet declined, and no
+     * money paid on its quote (then it is a real order, handled on the order page).
+     */
+    private function lockOpen(CustomRequest $req): CustomRequest
+    {
+        $req = CustomRequest::query()->whereKey($req->id)->lockForUpdate()->firstOrFail();
+        if ($req->status !== 'new' && $req->status !== 'quoted') {
+            throw new InvalidArgumentException('This request is already ordered or declined.');
+        }
+        $order = $req->order_id ? Order::query()->whereKey($req->order_id)->lockForUpdate()->first() : null;
+        if ($order && ($order->deposit_paid > 0 || ! in_array($order->status, [Order::PENDING_PAYMENT, Order::CANCELLED], true))) {
+            throw new InvalidArgumentException("The customer already paid on this quote (order {$order->number}): handle it on the order page.");
+        }
+
+        return $req;
     }
 
     /** Quote valid days (unpaid custom quotes are cancelled after this). */

@@ -33,7 +33,7 @@ class SignalResultsHelpTest extends TestCase
         $this->closed('XAU/USD', 'win');
         $this->closed('XAU/USD', 'loss');
         $this->closed('EUR/USD', 'win');
-        $this->closed('EUR/USD', 'win', '-1 month');
+        $this->closed('EUR/USD', 'win', 'first day of last month'); // not '-1 month': on 31 March that is 3 March
         $this->closed('EUR/USD', 'breakeven');
         Cache::forget('signals.pairs');
         $stats = app(SignalStats::class);

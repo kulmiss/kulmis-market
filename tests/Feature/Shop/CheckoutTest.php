@@ -40,6 +40,22 @@ class CheckoutTest extends TestCase
             'phone' => '0911 223 344', 'city' => 'Addis Ababa', 'address' => 'Bole, near Edna Mall'], $over);
     }
 
+    public function test_two_lines_of_the_same_item_never_sell_more_than_the_stock(): void
+    {
+        // A double tap on "Add to cart" could leave two lines of the same product (the database
+        // does not stop it when there is no option). Stock is checked for both lines together.
+        $p = Product::factory()->create(['stock' => 1, 'price' => 100_000]);
+        $token = $this->addToCart($p);
+        $cart = Cart::query()->where('token', $token)->firstOrFail();
+        \DB::table('cart_items')->insert(['cart_id' => $cart->id, 'product_id' => $p->id, 'product_variant_id' => null, 'quantity' => 1,
+            'created_at' => now(), 'updated_at' => now()]);
+
+        $this->withHeaders(['X-Cart-Token' => $token])->postJson('/api/v1/checkout', $this->customer())
+            ->assertUnprocessable()->assertJsonPath('message', 'Only 1 left of “'.$p->name.'”.');
+        $this->assertSame(1, $p->fresh()->stock, 'nothing sold');
+        $this->assertSame(0, Order::query()->count());
+    }
+
     public function test_guest_checkout_creates_order_and_decrements_stock(): void
     {
         Event::fake([OrderPlaced::class]);
