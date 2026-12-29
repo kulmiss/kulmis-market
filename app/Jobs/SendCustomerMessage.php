@@ -26,8 +26,22 @@ class SendCustomerMessage implements ShouldQueue
 
     public int $backoff = 60;
 
-    /** $security: account-safety notices ignore the marketing/notification switches. */
-    public function __construct(public Message $message, public ?int $statusChangeId = null, public bool $security = false) {}
+    /** Rounds in all: a channel that failed (provider down for a moment) is tried again, a minute later each time. */
+    public const ROUNDS = 3;
+
+    /**
+     * $security: account-safety notices ignore the marketing/notification switches.
+     * $only: on a retry, just the channels that failed before (never sends twice).
+     *
+     * @param  list<string>|null  $only
+     */
+    public function __construct(public Message $message, public ?int $statusChangeId = null, public bool $security = false,
+        public ?array $only = null, public int $round = 1) {}
+
+    private function wants(string $channel): bool
+    {
+        return $this->only === null || in_array($channel, $this->only, true);
+    }
 
     public function handle(SmsGateway $sms, TelegramClient $telegram): void
     {
@@ -47,17 +61,23 @@ class SendCustomerMessage implements ShouldQueue
 
             return;
         }
-        if ($m->phone && ($security || Features::enabled('notifications.sms'))) {
+        if ($this->wants('sms') && $m->phone && ($security || Features::enabled('notifications.sms'))) {
             $this->attempt('sms', fn () => $sms->send($m->phone, $m->body), $sent);
         }
-        if ($m->email && ($security || Features::enabled('notifications.email'))) {
+        if ($this->wants('email') && $m->email && ($security || Features::enabled('notifications.email'))) {
             $this->attempt('email', fn () => Mail::to($m->email)->send(new PlainMessage($m->subject, $m->body)), $sent);
         }
-        if ($m->telegramChatId && ($security || Features::enabled('notifications.telegram')) && $telegram->configured()) {
+        if ($this->wants('telegram') && $m->telegramChatId && ($security || Features::enabled('notifications.telegram')) && $telegram->configured()) {
             $this->attempt('telegram', fn () => $telegram->sendMessage($m->telegramChatId, e($m->body)), $sent);
         }
         if ($this->statusChangeId) {
-            OrderStatusChange::query()->whereKey($this->statusChangeId)->update(['notified' => json_encode($sent)]);
+            // A retry adds to what the first round recorded.
+            $before = $this->round > 1 ? (array) (OrderStatusChange::query()->find($this->statusChangeId)->notified ?? []) : [];
+            OrderStatusChange::query()->whereKey($this->statusChangeId)->update(['notified' => json_encode(array_merge($before, $sent))]);
+        }
+        $failed = array_keys(array_filter($sent, fn ($state) => $state === 'failed'));
+        if ($failed !== [] && $this->round < self::ROUNDS) {
+            self::dispatch($this->message, $this->statusChangeId, $this->security, $failed, $this->round + 1)->delay(now()->addMinute());
         }
     }
 
