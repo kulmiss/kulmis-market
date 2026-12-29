@@ -5,7 +5,6 @@ namespace App\Pricing;
 use App\Models\Bundle;
 use App\Models\Product;
 use App\Models\ShippingZone;
-use App\Shipping\ZoneShippingQuoter;
 use App\Support\Features;
 use App\Support\Money;
 use App\Support\Settings;
@@ -61,7 +60,7 @@ class ProfitCheck
             return 0;
         }
 
-        // Same as ZoneShippingQuoter::maxCourierCost(), with the zones kept for this check.
+        // Same as App\Shipping\ZoneShippingQuoter::maxCourierCost(), with the zones kept for this check.
         $this->zones ??= ShippingZone::query()->where('is_active', true)->get();
 
         return (int) $this->zones->max(fn (ShippingZone $z) => $z->courierCostFor($weightGrams));

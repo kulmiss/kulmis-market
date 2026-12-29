@@ -106,11 +106,11 @@ class DepositsWinbackTest extends ReferralTestCase
     {
         Bus::fake([SendCustomerMessage::class]);
         $req = CustomRequest::query()->create(['name' => 'Tsion', 'phone' => '+251911000666', 'city' => 'Hawassa', 'address' => 'Piassa', 'description' => 'A big green mesob for a wedding']);
-        $this->actingAsAdmin();
+        $admin = $this->actingAsAdmin();
         $this->postJson("/api/v1/admin/custom-requests/{$req->id}/quote", ['price' => 450_000, 'making_days' => 10])->assertOk();
         $o = Order::query()->firstOrFail();
         $this->app['auth']->forgetGuards();
-        app(PaymentService::class)->approveProof($this->proof($o), 1);
+        app(PaymentService::class)->approveProof($this->proof($o), $admin->id);
         $this->assertSame(225_000, $o->fresh()->deposit_paid);
 
         $this->flushSession();
@@ -141,7 +141,7 @@ class DepositsWinbackTest extends ReferralTestCase
     {
         Bus::fake([SendCustomerMessage::class]);
         $req = CustomRequest::query()->create(['name' => 'Hana', 'phone' => '+251911000999', 'city' => 'Bahir Dar', 'address' => 'x', 'description' => 'A woven wall map of Ethiopia']);
-        $this->actingAsAdmin();
+        $admin = $this->actingAsAdmin();
         $this->postJson("/api/v1/admin/custom-requests/{$req->id}/quote", ['price' => 300_000, 'making_days' => 7])->assertOk();
         $o = Order::query()->firstOrFail();
         $this->app['auth']->forgetGuards();
@@ -149,7 +149,7 @@ class DepositsWinbackTest extends ReferralTestCase
         app(OrderService::class)->cancel($o, 'Quote expired', null); // …but the order was cancelled before staff looked
         Bus::fake([SendCustomerMessage::class]);
 
-        app(PaymentService::class)->approveProof($receipt, 1);
+        app(PaymentService::class)->approveProof($receipt, $admin->id);
         $o->refresh();
         $this->assertSame(Order::CANCELLED, $o->status);
         $this->assertSame(0, $o->deposit_paid, 'the cancelled order is not changed');
