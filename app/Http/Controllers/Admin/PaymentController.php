@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\MembershipPurchase;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Models\SignalPurchase;
 use App\Orders\OrderService;
 use App\Payments\PaymentService;
 use App\Payments\Receipt;
@@ -13,6 +14,7 @@ use App\Payments\RefundPreview;
 use App\Support\Activity;
 use App\Support\Phone;
 use App\Support\TableQuery;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -31,7 +33,8 @@ class PaymentController extends Controller
             'status' => ['nullable', 'string', 'max:20'], 'provider' => ['nullable', 'string', 'max:20'],
             'q' => ['nullable', 'string', 'max:80'], 'per_page' => ['nullable', 'integer', 'max:200'],
         ]);
-        $page = Payment::query()->with(['payable', 'refunds'])
+        // Who paid comes from the member / subscription: load them together, not one query per row.
+        $page = Payment::query()->with(['payable' => fn (MorphTo $m) => $m->morphWith([MembershipPurchase::class => ['user'], SignalPurchase::class => ['subscription']]), 'refunds'])
             ->when($request->input('status'), fn ($q, $v) => $q->where('status', $v))
             ->when($request->input('provider'), fn ($q, $v) => $q->where('provider', $v))
             ->when($request->input('order_id'), fn ($q, $v) => $q->where('payable_type', (new Order)->getMorphClass())->where('payable_id', $v))

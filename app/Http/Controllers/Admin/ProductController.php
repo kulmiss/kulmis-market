@@ -282,14 +282,17 @@ class ProductController extends Controller
         }
     }
 
+    /** One check for the whole list (it keeps the delivery zones it loaded). */
+    private ?ProfitCheck $profitCheck = null;
+
     /** @return array<string, mixed> */
     private function present(Product $p): array
     {
         return array_merge($p->makeVisible(['cost_materials', 'cost_labour', 'cost_packaging'])->toArray(), [
             'total_cost' => $p->totalCost(),
             'available_stock' => $p->availableStock(),
-            'warnings' => app(ProfitCheck::class)->warnings($p),
-            'profit' => app(ProfitCheck::class)->worstCase($p),
+            'warnings' => ($this->profitCheck ??= app(ProfitCheck::class))->warnings($p),
+            'profit' => $this->profitCheck->worstCase($p),
             'images' => $p->images->map(fn ($i) => $this->presentImage($i))->all(),
         ]);
     }

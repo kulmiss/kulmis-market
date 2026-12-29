@@ -79,12 +79,15 @@ class SignalController extends Controller
 
     public function subscribers(Request $request): JsonResponse
     {
-        $page = SignalSubscription::query()->with('user:id,first_name,last_name')
+        $page = SignalSubscription::query()->with(['user:id,first_name,last_name', 'user.membership']) // membership: one query, not one per row
             ->when($request->input('status'), fn ($q, $v) => $q->where('status', $v))
             ->when($request->input('source'), fn ($q, $v) => $q->where('source', $v))
             ->when($request->input('q'), fn ($q, $v) => $q->where(fn ($w) => $w->where('phone', 'like', "%$v%")->orWhere('first_name', 'like', "%$v%")))
             ->tap(fn ($q) => TableQuery::sort($q, $request, ['name' => 'first_name', 'status' => 'status', 'source' => 'source', 'ends' => 'current_period_end', 'joined' => 'created_at']))->paginate(min(200, (int) $request->input('per_page', 25)));
-        $page->getCollection()->each(fn ($s) => $s->setAttribute('entitled', $s->isEntitled()));
+        $page->getCollection()->each(function (SignalSubscription $s) {
+            $s->setAttribute('entitled', $s->isEntitled());
+            $s->user?->unsetRelation('membership'); // same JSON as before
+        });
 
         return response()->json($page);
     }

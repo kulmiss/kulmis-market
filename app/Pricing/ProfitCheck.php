@@ -4,10 +4,12 @@ namespace App\Pricing;
 
 use App\Models\Bundle;
 use App\Models\Product;
+use App\Models\ShippingZone;
 use App\Shipping\ZoneShippingQuoter;
 use App\Support\Features;
 use App\Support\Money;
 use App\Support\Settings;
+use Illuminate\Support\Collection;
 
 /**
  * Worst-case profit of one unit sold to a member:
@@ -17,6 +19,9 @@ use App\Support\Settings;
  */
 class ProfitCheck
 {
+    /** Active delivery zones, loaded once per check (a list of 200 products asked 200 times). */
+    private ?Collection $zones = null;
+
     public function __construct(private readonly PriceCalculator $prices) {}
 
     public function maxProductCommissionBps(?Product $product = null): int
@@ -56,7 +61,10 @@ class ProfitCheck
             return 0;
         }
 
-        return ZoneShippingQuoter::maxCourierCost($weightGrams);
+        // Same as ZoneShippingQuoter::maxCourierCost(), with the zones kept for this check.
+        $this->zones ??= ShippingZone::query()->where('is_active', true)->get();
+
+        return (int) $this->zones->max(fn (ShippingZone $z) => $z->courierCostFor($weightGrams));
     }
 
     /** @return list<array{code:string,message:string}> */
