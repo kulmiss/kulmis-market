@@ -17,6 +17,7 @@ use App\Reports\Dashboard;
 use App\Security\LoginGuard;
 use App\Shop\Bundles;
 use App\Shop\FlashSales;
+use App\Storefront\PageCache;
 use App\Support\Settings;
 use App\Support\Totp;
 use App\Telegram\TelegramClient;
@@ -302,5 +303,24 @@ class DemoDataTest extends TestCase
         $this->assertSame([], Storage::disk('local')->allFiles('digital'), 'demo downloads removed');
         $this->assertDatabaseHas('activity_log', ['action' => 'demo.deleted']);
         $this->get('/shop/jebena-coffee-pot')->assertNotFound();
+    }
+
+    public function test_deleting_demo_data_also_clears_the_saved_guest_pages(): void
+    {
+        $this->seedDemo(14);
+        $this->superAdmin();
+        $this->putJson('/api/v1/admin/demo', ['show' => true])->assertOk();
+        config(['shop.page_cache_in_tests' => true]);
+        PageCache::clear();
+        auth()->guard('web')->logout();
+        $this->flushSession();
+        $this->get('/shop')->assertOk()->assertHeader('X-Page-Cache', 'stored');
+        $this->assertFileExists(public_path('page-cache/shop.html'));
+
+        $this->superAdmin();
+        $this->deleteJson('/api/v1/admin/demo', ['confirm' => 'DELETE DEMO DATA'])->assertOk();
+        // Visitors must not keep getting the old shop page with products that are gone.
+        $this->assertFileDoesNotExist(public_path('page-cache/shop.html'));
+        PageCache::clear();
     }
 }

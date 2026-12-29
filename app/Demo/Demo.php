@@ -3,6 +3,8 @@
 namespace App\Demo;
 
 use App\Models\User;
+use App\Shop\Bundles;
+use App\Storefront\PageCache;
 use App\Support\Activity;
 use App\Support\Settings;
 use Illuminate\Database\Eloquent\Model;
@@ -223,6 +225,9 @@ final class Demo
             }
         }
         Settings::flush();
+        // Products and categories were removed straight in the database (no model events): saved guest pages and bundles must go too.
+        PageCache::clear();
+        app(Bundles::class)->forget();
         Activity::log('demo.deleted', null, ['rows' => array_filter($before)], null, $actorId);
 
         return array_filter($before);
