@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Demo\HidesDemo;
+use App\Storefront\PageCache;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use LogicException;
@@ -48,6 +49,8 @@ class Signal extends Model
             }
         });
         static::deleting(fn () => throw new LogicException('Signals are never deleted (results log).'));
+        // The public results page (win rate, closed signals) is a saved guest page: show new results at once.
+        static::saved(fn () => PageCache::clear());
     }
 
     public function isLocked(): bool

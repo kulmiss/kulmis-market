@@ -12,6 +12,7 @@ use App\Models\SignalSubscription;
 use App\Models\User;
 use App\Payments\PaymentService;
 use App\Signals\SignalAccess;
+use App\Storefront\PageCache;
 use App\Support\Features;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
@@ -223,6 +224,22 @@ class SignalsTest extends TestCase
         }
         $this->assertSame('win', Signal::query()->findOrFail($id)->result);
         Http::assertSentCount(2); // the signal and one result, not two
+    }
+
+    public function test_closing_a_signal_updates_the_public_results_page_at_once(): void
+    {
+        config(['shop.page_cache_in_tests' => true]);
+        PageCache::clear();
+        $this->get('/signals/performance')->assertOk()->assertHeader('X-Page-Cache', 'stored');
+        $this->assertFileExists(public_path('page-cache/signals/performance.html'));
+
+        $this->actingAsAdmin();
+        $id = $this->postJson('/api/v1/admin/signals', ['pair' => 'BTC/USDT', 'direction' => 'long', 'entry' => '60,000',
+            'targets' => ['62,000'], 'stop_loss' => '58,000'])->assertCreated()->json('data.id');
+        $this->postJson("/api/v1/admin/signals/$id/close", ['result' => 'win'])->assertOk();
+
+        $this->assertFileDoesNotExist(public_path('page-cache/signals/performance.html'), 'the saved page with the old results is gone');
+        PageCache::clear();
     }
 
     public function test_public_performance_page_and_switch(): void
