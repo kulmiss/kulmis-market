@@ -101,6 +101,41 @@ class DepositsWinbackTest extends ReferralTestCase
         $this->assertSame('declined', $other->fresh()->status);
     }
 
+    public function test_a_custom_order_with_a_paid_deposit_cannot_be_declined_or_quoted_again(): void
+    {
+        Bus::fake([SendCustomerMessage::class]);
+        $req = CustomRequest::query()->create(['name' => 'Tsion', 'phone' => '+251911000666', 'city' => 'Hawassa', 'address' => 'Piassa', 'description' => 'A big green mesob for a wedding']);
+        $this->actingAsAdmin();
+        $this->postJson("/api/v1/admin/custom-requests/{$req->id}/quote", ['price' => 450_000, 'making_days' => 10])->assertOk();
+        $o = Order::query()->firstOrFail();
+        $this->app['auth']->forgetGuards();
+        app(PaymentService::class)->approveProof($this->proof($o), 1);
+        $this->assertSame(225_000, $o->fresh()->deposit_paid);
+
+        $this->flushSession();
+        $this->actingAsAdmin();
+        Bus::fake([SendCustomerMessage::class]);
+        $this->postJson("/api/v1/admin/custom-requests/{$req->id}/decline", ['reason' => 'Changed our mind'])->assertUnprocessable();
+        $this->postJson("/api/v1/admin/custom-requests/{$req->id}/quote", ['price' => 500_000, 'making_days' => 12])->assertUnprocessable();
+        $this->assertSame('quoted', $req->fresh()->status);
+        $this->assertSame(1, Order::query()->count(), 'no second order for the same request');
+        Bus::assertNotDispatched(SendCustomerMessage::class);
+    }
+
+    public function test_declining_an_unpaid_quote_closes_its_pay_link_and_declining_twice_sends_one_message(): void
+    {
+        Bus::fake([SendCustomerMessage::class]);
+        $req = CustomRequest::query()->create(['name' => 'Abel', 'phone' => '+251911000888', 'city' => 'Adama', 'address' => 'x', 'description' => 'A tall woven lamp shade']);
+        $this->actingAsAdmin();
+        $this->postJson("/api/v1/admin/custom-requests/{$req->id}/quote", ['price' => 200_000, 'making_days' => 5])->assertOk();
+        $o = Order::query()->firstOrFail();
+
+        $this->postJson("/api/v1/admin/custom-requests/{$req->id}/decline", ['reason' => 'Out of the right fibre'])->assertOk();
+        $this->assertSame(Order::CANCELLED, $o->fresh()->status, 'the quote can no longer be paid');
+        $this->postJson("/api/v1/admin/custom-requests/{$req->id}/decline", ['reason' => 'Again'])->assertUnprocessable();
+        $this->assertCount(1, Bus::dispatched(SendCustomerMessage::class, fn ($j) => str_contains($j->message->body, "can't make this one")));
+    }
+
     public function test_win_back_offer_once_only_for_old_customers_who_want_offers(): void
     {
         $old = $this->member(null, 'Old');
