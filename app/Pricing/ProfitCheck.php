@@ -9,7 +9,7 @@ use App\Shipping\ZoneShippingQuoter;
 use App\Support\Features;
 use App\Support\Money;
 use App\Support\Settings;
-use Illuminate\Support\Collection;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 
 /**
  * Worst-case profit of one unit sold to a member:
@@ -19,8 +19,8 @@ use Illuminate\Support\Collection;
  */
 class ProfitCheck
 {
-    /** Active delivery zones, loaded once per check (a list of 200 products asked 200 times). */
-    private ?Collection $zones = null;
+    /** @var EloquentCollection<int, ShippingZone>|null active delivery zones, loaded once per check (a list of 200 products asked 200 times) */
+    private ?EloquentCollection $zones = null;
 
     public function __construct(private readonly PriceCalculator $prices) {}
 
