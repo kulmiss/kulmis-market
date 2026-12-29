@@ -169,17 +169,17 @@ class Order extends Model implements Payable
     {
         $this->refresh();
         $this->update(['payment_fee' => $this->payment_fee + $payment->fee]);
+        if ($this->status === self::CANCELLED) {
+            // Paid after auto-cancel (a deposit too): keep the money recorded, flag for a refund or re-open.
+            Activity::log('order.paid_after_cancel', $this, ['payment' => $payment->uuid]);
+
+            return;
+        }
         if ($payment->amount < $this->amountDue() && $this->deposit_amount > 0) {
             // The deposit: the order stays open until the rest is paid (before shipping).
             $this->update(['deposit_paid' => $this->deposit_paid + $payment->amount, 'deposit_paid_at' => $this->deposit_paid_at ?? now()]);
             Activity::log('order.deposit_paid', $this, ['amount' => $payment->amount]);
             DB::afterCommit(fn () => app(Deposits::class)->depositReceived($this->fresh() ?? $this));
-
-            return;
-        }
-        if ($this->status === self::CANCELLED) {
-            // Paid after auto-cancel: keep the money recorded, flag for a refund or re-open.
-            Activity::log('order.paid_after_cancel', $this, ['payment' => $payment->uuid]);
 
             return;
         }

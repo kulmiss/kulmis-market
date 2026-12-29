@@ -11,6 +11,7 @@ use App\Models\Payment;
 use App\Models\Product;
 use App\Models\User;
 use App\Notify\NotifyPrefs;
+use App\Orders\OrderService;
 use App\Payments\PaymentService;
 use App\Shop\Winback;
 use Illuminate\Http\UploadedFile;
@@ -134,6 +135,26 @@ class DepositsWinbackTest extends ReferralTestCase
         $this->assertSame(Order::CANCELLED, $o->fresh()->status, 'the quote can no longer be paid');
         $this->postJson("/api/v1/admin/custom-requests/{$req->id}/decline", ['reason' => 'Again'])->assertUnprocessable();
         $this->assertCount(1, Bus::dispatched(SendCustomerMessage::class, fn ($j) => str_contains($j->message->body, "can't make this one")));
+    }
+
+    public function test_a_deposit_approved_after_the_order_was_cancelled_is_flagged_not_thanked_for(): void
+    {
+        Bus::fake([SendCustomerMessage::class]);
+        $req = CustomRequest::query()->create(['name' => 'Hana', 'phone' => '+251911000999', 'city' => 'Bahir Dar', 'address' => 'x', 'description' => 'A woven wall map of Ethiopia']);
+        $this->actingAsAdmin();
+        $this->postJson("/api/v1/admin/custom-requests/{$req->id}/quote", ['price' => 300_000, 'making_days' => 7])->assertOk();
+        $o = Order::query()->firstOrFail();
+        $this->app['auth']->forgetGuards();
+        $receipt = $this->proof($o); // sent in time…
+        app(OrderService::class)->cancel($o, 'Quote expired', null); // …but the order was cancelled before staff looked
+        Bus::fake([SendCustomerMessage::class]);
+
+        app(PaymentService::class)->approveProof($receipt, 1);
+        $o->refresh();
+        $this->assertSame(Order::CANCELLED, $o->status);
+        $this->assertSame(0, $o->deposit_paid, 'the cancelled order is not changed');
+        $this->assertDatabaseHas('activity_log', ['action' => 'order.paid_after_cancel', 'subject_id' => $o->id]);
+        Bus::assertNotDispatched(SendCustomerMessage::class, fn ($j) => str_contains($j->message->body, 'We got your deposit'));
     }
 
     public function test_win_back_offer_once_only_for_old_customers_who_want_offers(): void
