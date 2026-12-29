@@ -42,6 +42,10 @@ class GiftCardController extends Controller
 
     public function disable(GiftCard $card): JsonResponse
     {
+        // Approving the receipt later would switch a pending card on again (and send the code).
+        if ($card->status === 'pending') {
+            throw ValidationException::withMessages(['card' => 'Not paid yet: reject its receipt in Payments instead. The card stays unusable until a receipt is approved.']);
+        }
         $card->update(['status' => 'disabled']);
         Activity::log('giftcard.disabled', $card);
 

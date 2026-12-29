@@ -95,6 +95,24 @@ class GiftCardsTest extends TestCase
         $this->assertSame(100_000, app(Ledger::class)->balance(GiftCard::ACCOUNT));
     }
 
+    public function test_a_card_waiting_for_its_receipt_cannot_be_disabled_and_then_switched_on_by_approval(): void
+    {
+        $this->post('/api/v1/gift-cards', ['amount' => '100000', 'buyer_name' => 'Abel', 'buyer_phone' => '0911000111',
+            'method' => 'telebirr', 'proof' => UploadedFile::fake()->image('r.jpg')], ['Accept' => 'application/json'])->assertCreated();
+        $card = GiftCard::query()->latest('id')->firstOrFail();
+        $this->assertSame('pending', $card->status);
+
+        $this->actingAsAdmin();
+        $this->postJson("/api/v1/admin/gift-cards/{$card->id}/disable")->assertUnprocessable()
+            ->assertJsonFragment(['Not paid yet: reject its receipt in Payments instead. The card stays unusable until a receipt is approved.']);
+        $this->assertSame('pending', $card->fresh()->status);
+
+        // Paid cards can still be switched off (a lost or stolen code).
+        app(PaymentService::class)->approveProof($card->payments()->firstOrFail(), $this->admin->id);
+        $this->postJson("/api/v1/admin/gift-cards/{$card->id}/disable")->assertOk();
+        $this->assertSame('disabled', $card->fresh()->status);
+    }
+
     public function test_full_payment_by_card_and_refund_goes_back_on_the_card(): void
     {
         $code = $this->buyOnline(500_000);
