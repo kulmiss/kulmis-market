@@ -84,6 +84,31 @@ class AdminProductTest extends TestCase
         $this->getJson('/api/v1/admin/products?status=archived')->assertJsonPath('total', 1);
     }
 
+    public function test_too_big_numbers_are_refused_not_saved_as_nonsense(): void
+    {
+        $this->actingAsAdmin();
+        $big = 5_000_000_000; // more than the stock column holds (MySQL would fail with an error page)
+        $this->postJson('/api/v1/admin/products', $this->payload(['stock' => $big]))->assertUnprocessable()->assertJsonValidationErrors('stock');
+        $this->postJson('/api/v1/admin/products', $this->payload(['variants' => [['name' => 'One', 'options' => ['size' => 'one'], 'stock' => $big]]]))
+            ->assertUnprocessable()->assertJsonValidationErrors('variants.0.stock');
+        $this->postJson('/api/v1/admin/coupons', ['code' => 'BIG', 'type' => 'percent', 'value' => 1_000, 'max_uses' => $big])
+            ->assertUnprocessable()->assertJsonValidationErrors('max_uses');
+
+        $p = Product::factory()->create(['price' => 350_000, 'stock' => 4]);
+        $this->postJson('/api/v1/admin/products/bulk', ['ids' => [$p->id], 'action' => 'stock', 'value' => $big])->assertUnprocessable();
+        // A typo like 1e20 % must not turn every price into nonsense (it became the 1 ETB floor).
+        $this->postJson('/api/v1/admin/products/bulk', ['ids' => [$p->id], 'action' => 'price_percent', 'value' => 1e20])->assertUnprocessable();
+        $this->postJson('/api/v1/admin/products/bulk', ['ids' => [$p->id], 'action' => 'price_percent', 'value' => -150])->assertUnprocessable();
+        $this->assertSame(350_000, $p->fresh()->price);
+        $this->assertSame(4, $p->fresh()->stock);
+
+        // Normal changes still work.
+        $this->postJson('/api/v1/admin/products/bulk', ['ids' => [$p->id], 'action' => 'price_percent', 'value' => 10])->assertOk();
+        $this->assertSame(385_000, $p->fresh()->price);
+        $this->postJson('/api/v1/admin/products/bulk', ['ids' => [$p->id], 'action' => 'stock', 'value' => 25])->assertOk();
+        $this->assertSame(25, $p->fresh()->stock);
+    }
+
     public function test_image_upload_makes_responsive_formats(): void
     {
         Storage::fake('public');

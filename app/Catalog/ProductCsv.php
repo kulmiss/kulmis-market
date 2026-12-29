@@ -138,7 +138,7 @@ class ProductCsv
             'slug' => ['sometimes', 'alpha_dash', 'max:180'],
             'status' => ['sometimes', 'in:'.implode(',', Product::STATUSES)],
             'price' => [$existing ? 'sometimes' : 'required', 'integer', 'min:100', 'max:10000000000'],
-            'stock' => ['sometimes', 'integer', 'min:0'], 'weight_grams' => ['sometimes', 'integer', 'min:0', 'max:100000'],
+            'stock' => ['sometimes', 'integer', 'min:0', 'max:'.Product::MAX_STOCK], 'weight_grams' => ['sometimes', 'integer', 'min:0', 'max:100000'],
             'cost_materials' => ['sometimes', 'integer', 'min:0'], 'cost_labour' => ['sometimes', 'integer', 'min:0'], 'cost_packaging' => ['sometimes', 'integer', 'min:0'],
             'kind' => ['sometimes', 'in:physical,digital,addon'], 'short_description' => ['sometimes', 'nullable', 'string', 'max:300'],
         ], ['price.min' => 'Price must be at least 1 ETB.', 'name.required' => 'A new product needs a name.', 'price.required' => 'A new product needs a price.']);

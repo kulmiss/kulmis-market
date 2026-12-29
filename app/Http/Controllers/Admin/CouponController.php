@@ -52,7 +52,7 @@ class CouponController extends Controller
             'min_subtotal' => ['nullable', 'integer', 'min:0'],
             'max_discount' => ['nullable', 'integer', 'min:1'],
             'starts_at' => ['bail', 'nullable', 'string', 'date'], 'ends_at' => ['bail', 'nullable', 'string', 'date', 'after_or_equal:starts_at'],
-            'max_uses' => ['nullable', 'integer', 'min:1'], 'max_uses_per_customer' => ['nullable', 'integer', 'min:1'],
+            'max_uses' => ['nullable', 'integer', 'min:1', 'max:1000000000'], 'max_uses_per_customer' => ['nullable', 'integer', 'min:1', 'max:1000000000'],
             'members_only' => ['boolean'], 'is_active' => ['boolean'], 'note' => ['nullable', 'string', 'max:255'],
         ]);
 
